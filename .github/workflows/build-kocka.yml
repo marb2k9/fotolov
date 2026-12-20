@@ -1,0 +1,46 @@
+name: Build Stastna kocka APK
+
+on:
+  push:
+    branches: [stastna-kocka, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk StastnaKocka.apk
+      - name: Store APK on stastna-kocka-apk branch
+        run: |
+          mkdir /tmp/out && cp StastnaKocka.apk /tmp/out/
+          cd /tmp/out
+          git init -q -b stastna-kocka-apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add StastnaKocka.apk && git commit -qm "APK z ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" stastna-kocka-apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StastnaKocka-apk
+          path: StastnaKocka.apk
+      - name: Publish release (kocka)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete kocka --yes --cleanup-tag || true
+          gh release create kocka StastnaKocka.apk --target "$GITHUB_SHA" --prerelease \
+            --title "Šťastná kočka – nejnovější verze" \
+            --notes "Stáhni StastnaKocka.apk a nainstaluj do telefonu. Nová verze se nainstaluje přes starou a kredit i nastavení zůstanou."
