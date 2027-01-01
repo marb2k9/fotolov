@@ -5,9 +5,9 @@ const path = (c, d, f) => { const p = new Path2D(d); if (f) { c.fillStyle = f; c
 const line = (c, d, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(new Path2D(d)); };
 const inside = (c, p, fn) => { c.save(); c.clip(p); fn(); c.restore(); };
 const ring = (c, t, k = 1) => { ell(c, 0, 1, 40 * k, 9, 'rgba(0,0,0,.28)'); ell(c, 0, -1, 36 * k, 7.5, t.c); ell(c, 0, -2.5, 29 * k, 5, t.l); };
-export function drawMarbi(c, team, scared) {
-  ring(c, team, 0.92); const A = '#9a7ddd', C = '#fff4de', Y = '#ffc63a', M = '#8d99a3';
-  for (const s of [-1, 1]) { line(c, `M${s * 9}-26V-10`, M, 7); path(c, `M${s * 9 - 9}-3 C${s * 9 - 9}-13 ${s * 9 + 9}-13 ${s * 9 + 9}-3 Z`, '#ff7d54'); }
+export function drawMarbi(c, team, scared, o = {}) {
+  if (o.bare) ell(c, 0, 1, 25, 6, 'rgba(0,0,0,.25)'); else ring(c, team, 0.92); const A = '#9a7ddd', C = '#fff4de', Y = '#ffc63a', M = '#8d99a3';
+  for (const s of [-1, 1]) { const up = s === o.gait ? 10 : 0; line(c, `M${s * 9}-26V${-10 - up}`, M, 7); path(c, `M${s * 9 - 9} ${-3 - up} C${s * 9 - 9} ${-13 - up} ${s * 9 + 9} ${-13 - up} ${s * 9 + 9} ${-3 - up} Z`, '#ff7d54'); }
   if (!scared) for (const s of [-1, 1]) { line(c, `M${s * 20}-50 Q${s * 35}-44 ${s * 30}-29`, M, 6); ell(c, s * 30, -26, 6.5, 6.5, '#ff7d54'); }
   const b = path(c, 'M-20-60 C-27-52-26-28-18-23 C-8-18 8-18 18-23 C26-28 27-52 20-60 Z', A); inside(c, b, () => { ell(c, 0, -34, 15, 17, C); path(c, 'M12-64 C16-46 14-30 8-16 L32-16 V-64 Z', 'rgba(40,10,70,.2)'); });
   path(c, 'M0-27 C-10-34-9-43-4-43 C-1-43 0-40 0-38 C0-40 1-43 4-43 C9-43 10-34 0-27 Z', '#ff5d6c');

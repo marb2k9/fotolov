@@ -1,17 +1,19 @@
 import * as S from './synth.js';
+let level = 0.8, master = null;
 let ac = null, out = null, noiseBuf = null, muted = false, bank = {}, bed = null, bedGain = null, fire = 0, timer = null;
 const mk = (d) => { const b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); return b; };
 const get = (name, count, make) => { if (!bank[name]) bank[name] = Array.from({ length: count }, (_, i) => mk(make(i))); return bank[name][Math.floor(Math.random() * count)]; };
 export function unlock() {
   try {
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); const d = new Float32Array(ac.sampleRate); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noiseBuf = mk(d); }
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); out = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : level; out.connect(master); master.connect(ac.destination); const d = new Float32Array(ac.sampleRate); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noiseBuf = mk(d); }
     if (ac.state !== 'running') ac.resume().then(() => flame(fire)).catch(() => {});
   } catch (e) { return false; }
   return true;
 }
 export function autoUnlock() { for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { passive: true }); }
 export const running = () => !!ac && ac.state === 'running';
-export const mute = (v) => { muted = v; if (v && window.speechSynthesis) speechSynthesis.cancel(); };
+export const mute = (v) => { muted = v; if (master) master.gain.value = v ? 0 : level; if (v && window.speechSynthesis) speechSynthesis.cancel(); };
+export const volume = (v) => { level = v; mute(v === 0); };
 const play = (buf, vol = 1, at = 0, rate = 1, pan = 0) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; s.connect(g).connect(p).connect(out); } else s.connect(g).connect(out); s.start(ac.currentTime + at); return s; };
 const tone = (f0, f1, at, len, type = 'triangle', vol = 0.16) => {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
@@ -52,6 +54,6 @@ let voice;
 export function hasVoice() { if (!window.speechSynthesis) return false; voice = speechSynthesis.getVoices().find((x) => /^cs/i.test(x.lang)); return !!voice; }
 export function say(text, force) {
   if (muted || !window.speechSynthesis) return; hasVoice(); if (!voice && !force) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'cs-CZ'; if (voice) u.voice = voice; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { /* bez hlasu */ }
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'cs-CZ'; if (voice) u.voice = voice; u.rate = 0.95; u.volume = Math.min(1, level); speechSynthesis.speak(u); } catch (e) { /* bez hlasu */ }
 }
 if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = hasVoice; } catch (e) { /* nic */ } }

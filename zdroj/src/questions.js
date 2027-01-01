@@ -232,7 +232,7 @@ Co ukazuje kompas?|Sever|Čas|Teplotu|Počasí`;
 const pic = (e, t) => ({ e, t });
 const P = {
   kočka: '🐱', pes: '🐶', kráva: '🐮', prase: '🐷', ovce: '🐑', kohout: '🐓', žába: '🐸', včela: '🐝', šnek: '🐌', ryba: '🐟', motýl: '🦋', mravenec: '🐜', pavouk: '🕷️', beruška: '🐞', žirafa: '🦒', ježek: '🦔', slon: '🐘', slepice: '🐔', pták: '🐦', had: '🐍', zebra: '🦓', medvěd: '🐻', králík: '🐰', lev: '🦁', opice: '🐵', velbloud: '🐫', myš: '🐭', želva: '🐢', kůň: '🐴',
-  měsíc: '🌙', slunce: '☀️', duha: '🌈', mrak: '☁️', deštník: '☂️', brýle: '👓', klobouk: '👒', míč: '⚽', bota: '👟', čepice: '🧢', rukavice: '🧤', jablko: '🍎', mrkev: '🥕', chleba: '🍞', sýr: '🧀', banán: '🍌', dort: '🎂', zmrzlina: '🍦', polévka: '🍲', oheň: '🔥', sníh: '❄️', vlak: '🚂', auto: '🚗', letadlo: '✈️', loď: '⛵', hasiči: '🚒', sanitka: '🚑', policie: '🚓', traktor: '🚜', kolo: '🚲', voda: '💧', bonbon: '🍬', tužka: '✏️', kniha: '📕', klíč: '🔑', budík: '⏰', svíčka: '🕯️', houba: '🍄', dům: '🏠', hruška: '🍐', citron: '🍋', hrozny: '🍇', jahoda: '🍓', meloun: '🍉', tričko: '👕', kalhoty: '👖', ponožky: '🧦', šaty: '👗', strom: '🌳', kytka: '🌼', autobus: '🚌', vrtulník: '🚁', rajče: '🍅', kukuřice: '🌽', okurka: '🥒', 'zima': '⛄', 'léto': '🏖️', 'podzim': '🍂', 'jaro': '🌷',
+  měsíc: '🌙', slunce: '☀️', duha: '🌈', mrak: '☁️', deštník: '☂️', brýle: '👓', klobouk: '👒', míč: '⚽', bota: '👟', čepice: '🧢', rukavice: '🧤', jablko: '🍎', mrkev: '🥕', chleba: '🍞', sýr: '🧀', banán: '🍌', dort: '🎂', zmrzlina: '🍦', polévka: '🍲', oheň: '🔥', sníh: '❄️', vlak: '🚂', auto: '🚗', letadlo: '✈️', loď: '⛵', hasiči: '🚒', sanitka: '🚑', policie: '🚓', traktor: '🚜', kolo: '🚲', voda: '💧', bonbon: '🍬', tužka: '✏️', kniha: '📕', klíč: '🔑', budík: '⏰', svíčka: '🕯️', houba: '🍄', dům: '🏠', hruška: '🍐', citron: '🍋', hrozny: '🍇', jahoda: '🍓', meloun: '🍉', tričko: '👕', kalhoty: '👖', ponožky: '🧦', šaty: '👗', strom: '🌳', kytka: '🌼', autobus: '🚌', vrtulník: '🚁', rajče: '🍅', kukuřice: '🌽', okurka: '🥒', 'hokejka': '🏒', 'tenisový míček': '🎾', 'basketbalový míč': '🏀', 'volejbalový míč': '🏐', 'fotbalový míč': '⚽', 'lyže': '🎿', 'brusle': '⛸️', 'pohár': '🏆', 'zima': '⛄', 'léto': '🏖️', 'podzim': '🍂', 'jaro': '🌷',
 };
 const S = `Kdo dělá mňau?|kočka|pes|kráva|žába
 Kdo dělá haf?|pes|kočka|prase|ovce
@@ -291,7 +291,64 @@ Co sfoukneme na dortu?|svíčka|klíč|budík|kytka
 Kdy stavíme sněhuláka?|zima|léto|podzim|jaro
 Kdy jezdíme k moři?|léto|zima|podzim|jaro
 Kdy padá ze stromů listí?|podzim|léto|zima|jaro
-Co je žluté a moc kyselé?|citron|jahoda|dort|okurka`;
+Co je žluté a moc kyselé?|citron|jahoda|dort|okurka
+Čím se hraje fotbal?|fotbalový míč|hokejka|tenisový míček|lyže
+Čím hrají hokejisté?|hokejka|kniha|lyže|deštník
+Který míč se hází do koše?|basketbalový míč|fotbalový míč|tenisový míček|volejbalový míč
+Co si obuješ na led?|brusle|ponožky|lyže|rukavice
+Na čem sjíždíme zasněžený kopec?|lyže|loď|kolo|hokejka
+Co dostane vítěz zápasu?|pohár|houba|klíč|ponožky
+Který míček je malý a na tenis?|tenisový míček|basketbalový míč|fotbalový míč|volejbalový míč`;
+const SPORT = `Kdo získal Zlatý míč za rok 2026?|Harry Kane|Lionel Messi|Kylian Mbappé|Lamine Yamal
+Kolik Zlatých míčů má Lionel Messi?|8|5|3|10
+Kolik Zlatých míčů má Cristiano Ronaldo?|5|8|2|7
+Jaké číslo nosí Cristiano Ronaldo?|7|10|9|11
+Jaké číslo nosí Lionel Messi v Inter Miami?|10|7|9|11
+Ze které země je Cristiano Ronaldo?|Z Portugalska|Ze Španělska|Z Brazílie|Z Argentiny
+Ze které země je Lionel Messi?|Z Argentiny|Z Brazílie|Ze Španělska|Z Portugalska
+Za který klub hraje Lionel Messi?|Inter Miami|Barcelona|Paris Saint-Germain|Real Madrid
+Za který klub hraje Cristiano Ronaldo?|Al-Nassr|Real Madrid|Manchester United|Juventus
+Ve kterém klubu Messi vyrostl?|V Barceloně|V Realu Madrid|V Chelsea|V Juventusu
+Kterému fotbalistovi se říká CR7?|Cristianu Ronaldovi|Lionelu Messimu|Neymarovi|Erlingu Haalandovi
+Kdo vyhrál Premier League v sezoně 2025/26?|Arsenal|Liverpool|Manchester City|Chelsea
+Ve které zemi se hraje Premier League?|V Anglii|Ve Španělsku|V Německu|V Itálii
+Který z těchto klubů nehraje Premier League?|Barcelona|Arsenal|Liverpool|Chelsea
+Kolik týmů hraje Premier League?|20|18|16|24
+Kdo dal nejvíc gólů v Premier League 2025/26?|Erling Haaland|Mohamed Salah|Bukayo Saka|Cole Palmer
+Kdo vyhrál mistrovství světa ve fotbale 2026?|Španělsko|Argentina|Anglie|Francie
+Kdo vyhrál mistrovství světa ve fotbale 2022?|Argentina|Francie|Brazílie|Německo
+Kdo byl nejlepší střelec mistrovství světa 2026?|Kylian Mbappé|Lionel Messi|Harry Kane|Erling Haaland
+Kdo vyhrál Ligu mistrů v roce 2026?|Paris Saint-Germain|Arsenal|Real Madrid|Bayern Mnichov
+Za který klub hraje Erling Haaland?|Manchester City|Liverpool|Real Madrid|Bayern Mnichov
+Ze které země je Erling Haaland?|Z Norska|Ze Švédska|Z Dánska|Z Německa
+Za který klub hraje Kylian Mbappé?|Real Madrid|Paris Saint-Germain|Barcelona|Arsenal
+Ze které země je Kylian Mbappé?|Z Francie|Z Belgie|Ze Španělska|Z Portugalska
+Za který klub hraje Lamine Yamal?|Barcelona|Real Madrid|Chelsea|Bayern Mnichov
+Za který klub hraje Harry Kane?|Bayern Mnichov|Tottenham|Arsenal|Chelsea
+Ze které země je Harry Kane?|Z Anglie|Z Německa|Z Norska|Z Ameriky
+Za který klub hraje Patrik Schick?|Bayer Leverkusen|Bayern Mnichov|Sparta Praha|Real Madrid
+Kdo vyhrál českou fotbalovou ligu 2025/26?|Slavia Praha|Sparta Praha|Viktoria Plzeň|Baník Ostrava
+Jakou barvu mají dresy Liverpoolu?|Červenou|Modrou|Zelenou|Žlutou
+Jakou barvu mají dresy Chelsea?|Modrou|Červenou|Žlutou|Zelenou
+Jakou barvu mají domácí dresy Realu Madrid?|Bílou|Červenou|Modrou|Zelenou
+Který klub hraje na stadionu Anfield?|Liverpool|Arsenal|Chelsea|Manchester City
+Který klub hraje na stadionu Old Trafford?|Manchester United|Liverpool|Arsenal|Tottenham
+Který klub hraje na stadionu Camp Nou?|Barcelona|Real Madrid|Juventus|Inter Milán
+Kolik minut trvá fotbalový zápas bez přestávky?|90|60|80|100
+Kdo smí ve fotbale chytat míč rukama?|Brankář|Útočník|Obránce|Kapitán
+Co se stane, když hráč dostane červenou kartu?|Musí ze hřiště|Dostane gól navíc|Kope penaltu|Nic
+Z kolika metrů se kope penalta?|11|9|16|20
+Jak se říká třem gólům jednoho hráče v zápase?|Hattrick|Dribling|Ofsajd|Aut
+Co následuje, když míč přejde postranní čáru?|Vhazování|Penalta|Rohový kop|Přestávka
+Kolik bodů dostane tým za výhru ve fotbalové lize?|3|2|1|4
+Který český brankář chytal v Chelsea s helmou?|Petr Čech|Tomáš Vaclík|Jaromír Blažek|Jiří Pavlenka
+Který Čech získal v roce 2003 Zlatý míč?|Pavel Nedvěd|Tomáš Rosický|Jan Koller|Petr Čech
+Který sport proslavil Jaromíra Jágra?|Hokej|Fotbal|Tenis|Basketbal
+Kolik hráčů má na ledě hokejový tým i s brankářem?|6|5|7|11
+Kolik kruhů je na olympijské vlajce?|5|4|6|7
+Kolik bodů je v basketbalu za koš z velké dálky?|3|1|2|5
+Ve kterém sportu se hraje na Wimbledonu?|V tenisu|Ve fotbalu|V golfu|V hokeji
+Jakou medaili dostane druhý nejlepší?|Stříbrnou|Zlatou|Bronzovou|Dřevěnou`;
 const HIDE = { 'Kterým autem jezdí hasiči?': 1, 'Které auto veze nemocné?': 1, 'Čím jezdí farmář po poli?': 1 };
 const COL = { červená: '#e23b3b', modrá: '#2f7fe0', žlutá: '#ffd22e', zelená: '#3fa64a', oranžová: '#ff8a1f', fialová: '#8d4fc4', růžová: '#ff8fbf', hnědá: '#7d4f2c', bílá: '#ffffff', černá: '#1d1d1f' };
 const COLQ = [['banán', 'žlutá'], ['tráva', 'zelená'], ['jahoda', 'červená'], ['obloha, když svítí sluníčko', 'modrá'], ['sníh', 'bílá'], ['mrkev', 'oranžová'], ['prasátko', 'růžová'], ['krokodýl', 'zelená'], ['citron', 'žlutá'], ['rajče', 'červená'], ['pomeranč', 'oranžová'], ['čokoláda', 'hnědá'], ['uhlí', 'černá'], ['hasičské auto', 'červená'], ['žába', 'zelená'], ['medvěd v lese', 'hnědá'], ['mléko', 'bílá']];
@@ -317,6 +374,7 @@ const genS = [
   () => { const s = mix([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, 4).sort((a, b) => b - a); return { q: 'Které číslo je největší?', o: nums(s[0], s.slice(1)) }; },
   () => { const [n, c] = any(COLQ); const bad = mix(Object.keys(COL).filter((x) => x !== c)).slice(0, 3); return { q: `Jakou barvu má ${n}?`, o: [c, ...bad].map((t) => ({ c: COL[t], t })) }; },
   () => { const [a, b] = mix(GROUPS); return { q: 'Co sem nepatří?', o: [any(b), ...mix(a).slice(0, 3)].map(word) }; },
+  () => { const [n, k] = any([['Ronaldo', 7], ['Messi', 10]]); return { q: `Jaké číslo má na dresu ${n}?`, say: `Jaké číslo má na dresu ${n}?`, o: nums(k, [7, 10, 1, 9, 3].filter((x) => x !== k).slice(0, 3)) }; },
   () => { const l = mix(LETTER).slice(0, 4); return { q: `Co začíná na písmeno ${l[0][0].toUpperCase()}?`, hideT: true, o: l.map(word) }; },
 ];
 const genM = [
@@ -340,20 +398,21 @@ export const BANK = [
   parse(A, (q, o) => ({ q, o: o.map((t) => ({ t })) })),
 ];
 export const GEN = [genS, genM, genA];
-const SHARE = [0.5, 0.35, 0.15]; // podíl počítaných otázek
+export const SPORTS = parse(SPORT, (q, o) => ({ q, o: o.map((t) => ({ t })) }));
+const SHARE = [0.5, 0.28, 0.15], FOOT = [0, 0.32, 0]; // podíl počítaných otázek
 export const LIMIT = [0, 0, 14]; // vteřiny na odpověď, 0 = bez limitu
 const decks = {};
-function draw(lv) {
-  let d = decks[lv];
-  if (!d) { try { d = JSON.parse(localStorage.getItem('hejkal-balicek-' + lv)); } catch (e) { /* bez úložiště */ } }
-  if (!Array.isArray(d) || !d.length || d.some((i) => !BANK[lv][i])) d = mix(BANK[lv].map((_, i) => i));
-  const i = d.pop(); decks[lv] = d;
-  try { localStorage.setItem('hejkal-balicek-' + lv, JSON.stringify(d)); } catch (e) { /* nevadí */ }
-  return BANK[lv][i];
+function draw(key, bank) {
+  let d = decks[key];
+  if (!d) { try { d = JSON.parse(localStorage.getItem('hejkal-b3-' + key)); } catch (e) { /* bez úložiště */ } }
+  if (!Array.isArray(d) || !d.length || d.some((i) => !bank[i])) d = mix(bank.map((_, i) => i));
+  const i = d.pop(); decks[key] = d;
+  try { localStorage.setItem('hejkal-b3-' + key, JSON.stringify(d)); } catch (e) { /* nevadí */ }
+  return bank[i];
 }
 let lastGen = -1;
 export function nextQuestion(lv) {
-  let b;
-  if (Math.random() < SHARE[lv]) { let g; do g = r(0, GEN[lv].length - 1); while (g === lastGen); lastGen = g; b = GEN[lv][g](); } else b = draw(lv);
+  let b; const z = Math.random();
+  if (z < SHARE[lv]) { let g; do g = r(0, GEN[lv].length - 1); while (g === lastGen); lastGen = g; b = GEN[lv][g](); } else b = z < SHARE[lv] + FOOT[lv] ? draw('sport', SPORTS) : draw(lv, BANK[lv]);
   return { q: b.q, say: b.say || b.q, show: b.show || null, hideT: !!b.hideT, limit: LIMIT[lv], o: mix(b.o.map((x, i) => ({ ...x, ok: i === 0 }))) };
 }
