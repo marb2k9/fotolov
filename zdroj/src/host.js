@@ -14,7 +14,7 @@ const LET = 'ABCDEFGHJKLMNPRSTUVXYZ';
 const KEY = 'hejkal-televize';
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* nevadí */ } } };
 const pal = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' a ' + a[a.length - 1]);
-const fresh = () => ({ code: Array.from({ length: 5 }, () => LET[Math.floor(Math.random() * LET.length)]).join(''), ph: 'lobby', left: 0, dur: 0, paused: false, night: 1, set: Object.assign({ nights: 5, day: 75, adv: 1, owl: true, prize: '', secret: false, bot: -1, smart: 1, fun: true, hard: 1, wheel: true }, store.get('hejkal-nastaveni') || {}), T: [{ ...R.START }, { ...R.START }], P: {}, atk: [], out: {}, fx: R.noFx(), logs: [], used: [], help: store.get('hejkal-pomocnici') || ['sova', 'mia'] });
+const fresh = () => ({ code: Array.from({ length: 5 }, () => LET[Math.floor(Math.random() * LET.length)]).join(''), ph: 'lobby', left: 0, dur: 0, paused: false, night: 1, set: Object.assign({ nights: 5, day: 75, adv: 1, owl: true, prize: '', secret: false, bot: -1, smart: 1, fun: true, hard: 1, wheel: true }, store.get('hejkal-nastaveni') || {}), T: [{ ...R.START }, { ...R.START }], P: {}, atk: [], out: {}, fx: R.noFx(), logs: [], used: [], full: [false, false], saved: [0, 0], pn: [0, 0], first: -1, help: store.get('hejkal-pomocnici') || ['sova', 'mia'] });
 const BOT = 'marbi', HELP = Art.HELPERS;
 const QUIP = { ok: ['To byla hračka!', 'Procesor jede!', 'Mám to!', 'Pípla jsem to!', 'Jsem geniální!'], no: ['Jejda, přehřála jsem se.', 'Hups, špatný drátek!', 'To mi nikdo nenahrál.', 'Bzzz… chybička.', 'Tak to bylo vedle.'], hunt: ['Ááá, sopel!', 'Rychle, než na mě kápne!', 'Zapínám turbo!'], safe: ['Uf, dneska ne!', 'Přikládám, přikládám!'], dawn: ['Nabito na sto procent!', 'Dobré ráno, lidi!'], hungry: ['Mně stačí zásuvka.'], fart: ['To nebyl prd, to byl větrák!', 'Kdo to byl? Já ne!'], hi: ['Ahoj, jsem Marbí!'] };
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
@@ -45,7 +45,7 @@ export function startHost(root, fast) {
   let dirty = true, lastSend = 0, net = null, lastPing = 0;
   const pub = () => {
     const s = R.scale(players()), over = G.ph === 'end';
-    return { t: 's', ver: VERSION, bs: Fame.sign(B), ph: G.ph, rem: Math.round(G.left / speed), dur: G.dur / speed, pz: G.paused, nt: G.night, fx: G.fx, lg: G.logs, us: G.ph === 'day' ? G.used.slice(-120) : undefined, set: { ...G.set, prize: !G.set.secret || over ? G.set.prize : '' }, need: s.need, cost: s.cost, atk: G.atk, out: G.out, lead: lead(), help: G.help, T: G.T.map((t) => ({ ...t, fire: Math.round(t.fire) })), P: players().map((p) => ({ id: p.id, nm: p.nm, av: p.av, lv: p.lv, team: p.team, on: online(p), bot: !!p.bot, a: p.a, res: p.res, tot: p.tot || 0, pts: p.pts || 0 })) };
+    return { t: 's', ver: VERSION, bs: Fame.sign(B), ph: G.ph, rem: Math.round(G.left / speed), dur: G.dur / speed, pz: G.paused, nt: G.night, fx: G.fx, full: G.full, sv: G.saved, pn: G.pn, lg: G.logs, us: G.ph === 'day' ? G.used.slice(-120) : undefined, set: { ...G.set, prize: !G.set.secret || over ? G.set.prize : '' }, need: s.need, cost: s.cost, atk: G.atk, out: G.out, lead: lead(), help: G.help, T: G.T.map((t) => ({ ...t, fire: Math.round(t.fire) })), P: players().map((p) => ({ id: p.id, nm: p.nm, av: p.av, lv: p.lv, team: p.team, on: online(p), bot: !!p.bot, a: p.a, res: p.res, tot: p.tot || 0, pts: p.pts || 0 })) };
   };
   const flush = (now) => { if (net && ((dirty && now - lastSend > 220) || now - lastSend > 1500)) { lastSend = now; dirty = false; net.send(pub()); } };
   const save = () => store.set(KEY, { ...G, at: Date.now() });
@@ -66,24 +66,32 @@ export function startHost(root, fast) {
   function award(p, x) {
     if (G.fx.dbl[p.team] > 0) { G.fx.dbl[p.team]--; x *= 2; }
     const s = R.scale(players()), pts = R.YIELD[G.set.adv][p.lv] * s.k[p.team] * x * (p.res === 'wood' && G.fx.half[p.team] ? 0.5 : 1), got = R.gain(G.T[p.team], p.res, pts, s.cost); p.tot = (p.tot || 0) + 1; p.pts = (p.pts || 0) + Fame.PTS.ok * x + (got === 'saved' ? Fame.PTS.animal : 0); view(p).q.push(got === 'saved' ? 'animal' : p.res);
-    if (got === 'saved') { sfx('saved'); float(p, 'heart', 'Zvířátko!'); } else { sfx('ok'); if (!p.bot) float(p, got === 'full' ? 'wood' : p.res, got === 'full' ? 'Oheň je plný' : (x > 1 ? 'Dvojnásob! +' : '+') + Math.round(pts)); }
+    if (got === 'saved') { G.saved[p.team]++; sfx('saved'); float(p, 'heart', 'Zvířátko!'); } else { sfx('ok'); if (!p.bot) float(p, got === 'full' ? 'wood' : p.res, got === 'full' ? 'Oheň je plný' : (x > 1 ? 'Dvojnásob! +' : '+') + Math.round(pts)); }
   }
   // kroky nebo přikládání z jedné zprávy rozložit v čase, ať nezní najednou
   function steps(p, n) { const run = G.atk.includes(p.team); n = Math.min(n, 5); for (let i = 0; i < n; i++) if (run) { p.side = !p.side; sfx('step', p.bot ? 0.35 : 0.6, i * 0.085, p.side); } else if (i % 2 === 0) sfx('log'); }
-  function gag(p, k) { const [x, y] = G.ph === 'run' ? chasePos(p) : posOf(p); gags.push({ k, x, y, t: performance.now() }); if (gags.length > 6) gags.shift(); if (k !== 'klacek') sfx('fart', { pech: 'mokry', bobek: 'dlouhy' }[k]); float(p, '', { pech: 'Pechvogel!', bobek: 'Bobek! Fuj!', klacek: 'Klacek! Bác!', strach: 'Prd strachy!', ufuk: 'Prd!' }[k]); }
+  function gag(p, k) { const [x, y] = G.ph === 'run' ? chasePos(p) : posOf(p); gags.push({ k, x, y, t: performance.now() }); if (gags.length > 6) gags.shift(); sfx('fart'); float(p, '', { pech: 'Pechvogel!', strach: 'Prd strachy!', ufuk: 'Prd!' }[k]); }
+  // ---------- kdo má hotovo, může soupeřům prdět do toho ----------
+  const clouds = [];
+  function stink(p) {
+    const o = 1 - p.team, now = performance.now(), day = G.ph === 'day' && G.full[p.team] && !G.full[o] && G.left > offTime(o), mini = G.ph === 'mini' && p.team !== G.champ; if (G.paused || !(day || mini) || (p.bu || 0) >= (day ? R.PRD.day : R.PRD.mini) || now - (p.buT || -1e9) < R.PRD.wait - 500) return;
+    p.bu = (p.bu || 0) + 1; p.buT = now; G.pn[o]++; dirty = true; gag(p, 'ufuk'); const [x, y] = posOf(p); clouds.push({ x, y: y - 60, t: now, o });
+  }
+  function checkFull() {
+    const s = R.scale(players()); for (const t of [0, 1]) if (!G.full[t] && team(t).length && R.isFull(G.T[t], s.need, G.saved[t])) { G.full[t] = true; if (G.first < 0) G.first = t; team(t).forEach((p) => { p.pts = (p.pts || 0) + Fame.PTS.run; hop[p.id] = 1; }); dirty = true; sfx('saved'); say(TEAM[t].n + ' mají všechno!'); if (G.full[0] && G.full[1]) G.left = Math.min(G.left, 1500); }
+  }
   // ---------- překážky při útěku ----------
   const RV = {}; const rv = (p) => RV[p.id] || (RV[p.id] = {});
-  function gateOn(p, k, d) { rv(p).gate = { k: k === 'klacek' ? 'klacek' : 'bobek', t: performance.now(), d: clamp(+d || 2500, 600, 6000) }; }
-  function jump(p) { const v = rv(p), g = v.gate; v.hop = performance.now(); if (g) v.past = { k: g.k, t: performance.now(), x: gateX(g, performance.now()) }; v.gate = null; sfx('hop'); }
-  function splat(p, k) { const v = rv(p); v.gate = null; v.stop = performance.now() + 1500; v.under = k === 'klacek' ? 'klacek' : 'bobek'; if (v.under === 'bobek') sfx('squelch'); else sfx('log'); gag(p, v.under); }
+  function stumble(p) { const v = rv(p); v.gate = null; v.stop = performance.now() + R.TRIP.stop; sfx('log'); float(p, '', 'Bác!'); }
   const gateX = (g, now) => 470 * Math.max(0.16, 1 - (now - g.t) / g.d);
-  function throwLog(p) { if (G.atk.length !== 1 || G.logs.length >= 3 || G.left < 2600) return; G.lid = (G.lid || 0) + 1; G.logs.push(G.lid); p.pts = (p.pts || 0) + 5; dirty = true; flyLogs.push({ t: performance.now(), n: p.nm }); sfx('log'); }
+  function throwLog(p) { if (G.atk.length !== 1 || G.logs.length >= 3 || G.left < 2600) return; G.lid = (G.lid || 0) + 1; G.logs.push(G.lid); p.pts = (p.pts || 0) + 5; dirty = true; flyLogs.push({ t: performance.now(), n: p.nm }); sfx('log'); players().filter((x) => G.atk.includes(x.team)).forEach((x) => { if (!rv(x).gate) rv(x).gate = { t: performance.now(), d: R.TRIP.fly + 150 }; }); }
   const flyLogs = [];
   // ---------- minihra a kolo štěstí ----------
   function champion(sc) { if (G.atk.length === 1) return 1 - G.atk[0]; const a = G.out.loss || [0, 0]; if (a[0] !== a[1]) return a[0] < a[1] ? 0 : 1; if (sc[0] !== sc[1]) return sc[0] > sc[1] ? 0 : 1; return Math.random() < 0.5 ? 0 : 1; }
   const miniStars = () => { const q = team(G.champ).filter(online); return q.length ? Math.round(q.reduce((a, p) => a + R.stars(G.out.game, p.lv, p.mg || 0), 0) / q.length) : 1; };
-  const SPIN = 9500; function spin(p) { const w = G.out.wheel; if (!w || w.on || G.left <= SPIN) return; w.on = true; w.by = p ? p.nm : ''; G.left = SPIN; w.t = performance.now(); dirty = true; save(); ban(''); }
-  function wheelDone() { const w = G.out.wheel; if (!w || w.done) return; w.done = true; const k = w.seg[w.idx], s = R.scale(players()); R.applyWheel(k, G.champ, G.T, G.fx, s); dirty = true; save(); if (k === 'pech') { sfx('fart', 'dlouhy'); setTimeout(() => say('Pechfógl! Máte o pět vteřin méně.'), 900); } else { sfx('saved'); say(WTXT(k).replace(/<[^>]+>/g, '')); } draw(); }
+  const SPIN = 15900; // 12 vteřin točení a 3,9 vteřiny výsledek
+   function spin(p) { const w = G.out.wheel; if (!w || w.on || G.left <= SPIN) return; w.on = true; w.by = p ? p.nm : ''; G.left = SPIN; w.t = performance.now(); dirty = true; save(); ban(''); }
+  function wheelDone() { const w = G.out.wheel; if (!w || w.done) return; w.done = true; const k = w.seg[w.idx], s = R.scale(players()); R.applyWheel(k, G.champ, G.T, G.fx, s); dirty = true; save(); if (k === 'pech') { sfx('fart'); setTimeout(() => say('Pechfógl! Máte o pět vteřin méně.'), 900); } else { sfx('saved'); say(WTXT(k).replace(/<[^>]+>/g, '')); } draw(); }
   const WTXT = (k) => { const a = TEAM[G.champ], b = TEAM[1 - G.champ], A = `<span class="c${G.champ}">${a.n}</span>`, B = `<span class="c${1 - G.champ}">${b.d}</span>`; return { casplus: `${A} mají zítra o 5 vteřin víc`, casminus: `${B} ubude zítra 5 vteřin`, pul: `${B} se zítra počítá jen půlka dřeva`, sopel: `${B} kápne zítra sopel na displej`, jidlo: `${A} dostali košík jídla navíc`, dvakrat: `${A} mají první tři odpovědi za dvojnásobek`, srdce: `${A} dostali srdíčko navíc`, drevo: `${A} dostali hromadu dřeva`, pech: `${A} mají zítra o 5 vteřin míň` }[k]; };
   // ---------- Marbí: občas ví, občas plácne ----------
   const botIn = () => G.P[BOT];
@@ -104,14 +112,13 @@ export function startHost(root, fast) {
   }
   function botRun(p) {
     const now = performance.now(), pr = clamp(1 - G.left / G.dur, 0, 1), skill = [0.5, 0.7, 0.88][G.set.smart], v = rv(p), run = G.atk.includes(p.team);
-    if (!p.plan || p.plan.nt !== G.night) p.plan = { nt: G.night, f: [0.86, 1, 1.12][G.set.smart] + Math.random() * 0.2, g: run ? (G.set.hard ? [0.25, 0.58] : [0.4]) : [0.34 + Math.random() * 0.12, 0.66 + Math.random() * 0.12], pen: 0, log: 0, prd: G.set.fun && run && Math.random() < 0.3 ? 0.45 : 2 };
+    if (!p.plan || p.plan.nt !== G.night) p.plan = { nt: G.night, f: [0.9, 1.03, 1.15][G.set.smart] + Math.random() * 0.2, g: [0.34 + Math.random() * 0.12, 0.66 + Math.random() * 0.12], pen: 0, log: 0, at: 0, prd: G.set.fun && run && Math.random() < 0.35 ? 0.3 + Math.random() * 0.3 : 2 };
     const q = p.plan; if (!run) { if (q.g.length && pr > q.g[0]) { q.g.shift(); if (Math.random() < skill * 0.85) { throwLog(p); talk('Tumáte klacek!', 1800); } } return; }
-    if (!v.gate && !(v.stop > now) && pr < 0.84) { let k = ''; if (q.log < G.logs.length) { q.log++; k = 'klacek'; } else if (q.g.length && pr > q.g[0]) { q.g.shift(); k = 'bobek'; } if (k) { gateOn(p, k, 1900); q.until = now + 1100 + Math.random() * 600; q.pass = Math.random() < skill; } }
-    if (v.gate && now > q.until) { if (q.pass) jump(p); else { splat(p, v.gate.k); q.pen += 0.13; talk(pickOne(['Šlápla jsem do toho!', 'Au, moje noha!', 'Fuj, fuj, fuj!']), 2200); } }
-    const c = Math.floor(R.goal(1, G.set.hard, G.night) * q.f * clamp(pr * 1.12 - q.pen, 0, 1)); if (c > p.taps && !v.gate && !(v.stop > now)) { steps(p, Math.min(2, c - p.taps)); p.taps = c; dirty = true; } if (pr > q.prd) { q.prd = 2; gag(p, 'strach'); talk(pickOne(QUIP.fart), 2400); }
+    if (q.log < G.logs.length && !q.at && !(v.stop > now)) { q.log++; q.at = now + R.TRIP.fly; } if (q.at && now > q.at) { q.at = 0; stumble(p); q.pen += 0.12; talk(pickOne(['Au, moje noha!', 'Kdo to hodil?', 'Zakopla jsem!']), 2000); }
+    const c = Math.floor(R.goal(1, G.set.hard, G.night) * q.f * clamp(pr * 1.06 - q.pen, 0, 1)); if (c > p.taps && !(v.stop > now)) { steps(p, Math.min(2, c - p.taps)); p.taps = c; dirty = true; } if (pr > q.prd) { q.prd = 2; gag(p, 'strach'); talk(pickOne(QUIP.fart), 2400); }
   }
   function botMini(p) { const el = (1 - G.left / G.dur) * R.DUR.mini - R.MINI.ready; if (p.team !== G.champ || el < 0 || el > R.MINI.play) return; if (!p.plan2 || p.plan2.nt !== G.night) p.plan2 = { nt: G.night, n: Math.round(R.STARS[G.out.game][1][2] * ([0.35, 0.6, 0.85][G.set.smart] + Math.random() * 0.3)) }; const c = Math.floor(p.plan2.n * el / R.MINI.play + 0.15); if (c > (p.mg || 0)) { p.mg = c; sfx('tap'); dirty = true; } }
-  function bot(dt) { const p = botIn(); if (!p || G.paused) return; if (dayOpen(p)) botDay(p, dt); else { think = null; if (G.ph === 'run') botRun(p); if (G.ph === 'mini') botMini(p); } }
+  function bot(dt) { const p = botIn(); if (!p || G.paused) return; if (dayOpen(p)) botDay(p, dt); else { if (!G.paused && ((G.ph === 'day' && G.full[p.team]) || (G.ph === 'mini' && p.team !== G.champ)) && Math.random() < dt / 5200) { const n = p.bu || 0; stink(p); if (p.bu > n) talk(pickOne(QUIP.fart), 2200); } think = null; if (G.ph === 'run') botRun(p); if (G.ph === 'mini') botMini(p); } }
   function act(p, e) {
     const T = G.T[p.team];
     if (e.k === 'res' && ['wood', 'food', 'track'].includes(e.v)) p.res = e.v;
@@ -121,12 +128,12 @@ export function startHost(root, fast) {
     if (e.k === 'pech' && dayOpen(p)) { p.tot = (p.tot || 0) + 1; p.pts = (p.pts || 0) + Fame.PTS.ok; gag(p, 'pech'); }
     if (e.k === 'no' && dayOpen(p)) { R.slip(T, p.lv); sfx('no'); view(p).fall = performance.now() + 950; float(p, '', 'Vedle'); }
     if (e.k === 'tap' && G.ph === 'run') { const c = clamp(e.c | 0, 0, 300), n = c - (p.taps || 0); if (n > 0) steps(p, n); p.taps = c; }
-    if (G.ph === 'run' && G.atk.includes(p.team)) { if (e.k === 'gate') gateOn(p, e.v, e.d); if (e.k === 'hop') jump(p); if (e.k === 'splat') splat(p, e.v); }
+    if (G.ph === 'run' && G.atk.includes(p.team)) { if (e.k === 'splat') stumble(p); }
     if (e.k === 'throw' && G.ph === 'run' && !G.atk.includes(p.team)) throwLog(p);
     if (e.k === 'mg' && G.ph === 'mini' && p.team === G.champ) { p.mg = clamp(e.s | 0, 0, 99); if (e.s > (p.mgo || 0)) sfx('tap'); p.mgo = p.mg; }
     if (e.k === 'spin' && G.ph === 'wheel' && p.team === G.champ) spin(p);
-    if (e.k === 'bu' && G.ph === 'mini' && p.team !== G.champ && (p.bu = (p.bu || 0) + 1) <= 3) gag(p, 'ufuk');
-    if (e.k === 'fart' && G.ph === 'run') gag(p, e.v === 'bobek' ? 'bobek' : 'strach');
+    if (e.k === 'bu') stink(p);
+    if (e.k === 'fart' && G.ph === 'run') gag(p, 'strach');
     if (e.k === 'pom' && HELP[e.v] && (G.ph === 'lobby' || G.ph === 'end')) { G.help[p.team] = e.v; store.set('hejkal-pomocnici', G.help); sfx(HELP[e.v].s); }
     if (p.id !== lead()) { if (e.k === 'boss' && (G.ph === 'lobby' || G.ph === 'end')) G.boss = p.id; return; }
     if (e.k === 'set' && e.v && G.ph !== 'day') { const v = e.v, q = G.set; if ([3, 5, 7].includes(v.nights)) q.nights = v.nights; if ([45, 75, 120].includes(v.day)) q.day = v.day; if ([0, 1, 2].includes(v.adv)) q.adv = v.adv; if (typeof v.owl === 'boolean') q.owl = v.owl; if (typeof v.fun === 'boolean') q.fun = v.fun; if ([0, 1, 2].includes(v.smart)) q.smart = v.smart; if ([0, 1, 2].includes(v.hard)) q.hard = v.hard; if (typeof v.wheel === 'boolean') q.wheel = v.wheel; if ([-1, 0, 1].includes(v.bot) && (G.ph === 'lobby' || G.ph === 'end')) setBot(v.bot); if (typeof v.secret === 'boolean') q.secret = v.secret; if (typeof v.prize === 'string') q.prize = v.prize.slice(0, 60); store.set('hejkal-nastaveni', q); lobby(); }
@@ -135,25 +142,25 @@ export function startHost(root, fast) {
     if (e.k === 'stop') toLobby();
   }
   // ---------- průběh hry ----------
-  const offTime = (t) => (R.extra(G.fx) - G.fx.off[t]) * 1000, dayOpen = (p) => G.ph === 'day' && !G.paused && G.left > offTime(p.team);
+  const offTime = (t) => (R.extra(G.fx) - G.fx.off[t]) * 1000, dayOpen = (p) => G.ph === 'day' && !G.paused && !G.full[p.team] && G.left > offTime(p.team);
   const ready = () => team(0).length > 0 && team(1).length > 0;
   function begin() { if (!ready()) return; closeFame(); G.T = [{ ...R.START }, { ...R.START }]; G.night = 1; G.paused = false; G.out = {}; G.atk = []; G.fx = R.noFx(); G.logs = []; players().forEach((p) => { p.tot = 0; p.pts = 0; p.taps = 0; p.plan = null; }); go('intro'); }
   function toLobby() { closeFame(); G.ph = 'lobby'; G.left = 0; G.paused = false; G.night = 1; G.T = [{ ...R.START }, { ...R.START }]; G.atk = []; G.out = {}; bub = null; players().filter((p) => !online(p)).forEach((p) => delete G.P[p.id]); dirty = true; save(); lobby(); draw(); }
   function go(ph) {
     G.ph = ph; G.dur = G.left = ph === 'day' ? (G.set.day + R.extra(G.fx)) * 1000 : R.DUR[ph] || 0; dirty = true; const s = R.scale(players()), b = botIn(); think = null; if (ph !== 'run') bub = null;
-    if (ph === 'day') { sfx('day'); G.atk = []; }
+    if (ph === 'day') { sfx('day'); G.atk = []; G.full = [false, false]; G.saved = [0, 0]; G.pn = [0, 0]; G.first = -1; clouds.length = 0; players().forEach((p) => { p.bu = 0; }); }
     if (ph === 'dinner') G.fx = R.noFx();
     if (ph === 'dinner') { sfx('dusk'); G.out = { dine: G.T.map((t) => R.dine(t, s.need)) }; const h = [0, 1].filter((t) => !G.out.dine[t]); setTimeout(() => say(h.length === 2 ? 'Oběma táborům kručí v břiše.' : h.length ? TEAM[h[0]].d + ' kručí v břiše.' : 'Všichni jsou najedení.'), 900); }
     if (ph === 'dinner' && b && !G.out.dine[b.team]) talk(pickOne(QUIP.hungry), 4500);
-    if (ph === 'hunt') { G.atk = R.prey(G.T); if (b) talk(pickOne(G.atk.includes(b.team) ? QUIP.hunt : QUIP.safe), 4500); sfx('growl'); setTimeout(() => say(G.atk.length === 2 ? 'Oba ohně skoro zhasly. Hejkal jde po všech!' : 'Pozor! Hejkal jde ' + TEAM[G.atk[0]].k + '!'), 1100); }
+    if (ph === 'hunt') { G.atk = R.prey(G.T, Math.random, G.first); if (b) talk(pickOne(G.atk.includes(b.team) ? QUIP.hunt : QUIP.safe), 4500); sfx('growl'); setTimeout(() => say(G.atk.length === 2 ? 'Oba ohně skoro zhasly. Hejkal jde po všech!' : 'Pozor! Hejkal jde ' + TEAM[G.atk[0]].k + '!'), 1100); }
     if (ph === 'run') { players().forEach((p) => { p.taps = 0; delete RV[p.id]; }); G.logs = []; flyLogs.length = 0; say('Utíkejte!'); }
     if (ph === 'after') {
       const loss = [0, 0], sc = [0, 1].map((t) => { const q = team(t).filter((p) => online(p) || p.taps); return q.length ? q.reduce((a, p) => a + Math.min(1, p.taps / need1(p)), 0) / q.length : 0.5; });
       [0, 1].forEach((t) => { if (G.atk.includes(t)) { loss[t] = R.runLoss(sc[t]); G.T[t].hp = Math.max(0, G.T[t].hp - loss[t]); } });
       players().forEach((p) => { if (G.atk.includes(p.team) && p.taps >= need1(p)) p.pts = (p.pts || 0) + Fame.PTS.run; });
-      G.out = { loss }; G.champ = champion(sc); const a = G.atk; sfx(a.some((t) => loss[t]) ? 'lose' : 'saved'); if (G.set.fun && a.every((t) => !loss[t])) { G.out.prd = true; setTimeout(() => sfx('fart', 'dlouhy'), 900); } setTimeout(() => say(a.every((t) => !loss[t]) ? 'Utekli jste! Hejkal nikoho nechytil.' : 'Hejkal vás dohonil a osmrkal.'), G.out.prd ? 2200 : 300);
+      G.out = { loss }; G.champ = champion(sc); const a = G.atk; sfx(a.some((t) => loss[t]) ? 'lose' : 'saved'); if (G.set.fun && a.every((t) => !loss[t])) { G.out.prd = true; setTimeout(() => sfx('fart'), 900); } setTimeout(() => say(a.every((t) => !loss[t]) ? 'Utekli jste! Hejkal nikoho nechytil.' : 'Hejkal vás dohonil a osmrkal.'), G.out.prd ? 2200 : 300);
     }
-    if (ph === 'mini') { const g = R.GAMES.filter((x) => x !== G.lastGame); G.lastGame = g[Math.floor(Math.random() * g.length)]; G.out = { game: G.lastGame, champ: G.champ }; players().forEach((p) => { p.mg = 0; p.mgo = 0; p.bu = 0; }); sfx('saved'); setTimeout(() => say('Minihra! Hrají ' + TEAM[G.champ].n + '.'), 400); }
+    if (ph === 'mini') { const g = R.GAMES.filter((x) => x !== G.lastGame); G.lastGame = g[Math.floor(Math.random() * g.length)]; G.out = { game: G.lastGame, champ: G.champ }; players().forEach((p) => { p.mg = 0; p.mgo = 0; p.bu = 0; }); G.pn = [0, 0]; clouds.length = 0; sfx('saved'); setTimeout(() => say('Minihra! Hrají ' + TEAM[G.champ].n + '.'), 400); }
     if (ph === 'wheel') { const st = miniStars(); team(G.champ).forEach((p) => { p.pts = (p.pts || 0) + 5 * R.stars(G.lastGame, p.lv, p.mg || 0); }); G.out = { wheel: R.wheel(st), st, champ: G.champ }; sfx('join'); setTimeout(() => say(TEAM[G.champ].n + ' točí kolem štěstí!'), 300); }
     if (ph === 'dawn') { G.T.forEach((t) => { t.fire = t.fire * 0.45; }); G.out = { gift: G.set.owl ? R.owlGift(G.T) : null }; G.atk = []; if (G.out.gift) { const h = G.help[G.out.gift.t]; setTimeout(() => sfx(HELP[h].s), 500); if (h !== 'sova') setTimeout(() => sfx(HELP[h].s, 0.55), 3000); } if (b) talk(pickOne(QUIP.dawn), 3500); }
     if (ph === 'end') {
@@ -177,7 +184,7 @@ export function startHost(root, fast) {
     mini(); if (G.paused) return ban('Pauza', 'Pokračuj tlačítkem vpravo dole nebo na telefonu vedoucího');
     if (ph === 'dinner') return ban('Večeře', [0, 1].map((t) => `<span class="c${t}">${TEAM[t].n}</span> ${o.dine[t] ? 'mají plná bříška' : 'mají hlad, srdíčko je pryč'}`).join('<br>'));
     if (ph === 'hunt') return ban(G.atk.length === 2 ? 'Hejkal jde po všech!' : `Hejkal jde ${TEAM[G.atk[0]].k}!`, G.atk.length === 2 ? 'Oba ohně skoro zhasly' : 'Mají menší oheň. Připravte palce!', 'top');
-    if (ph === 'run') return ban('Utíkejte!', G.atk.length === 2 ? 'Střídejte levou a pravou' : `Přeskakujte bobky! ${TEAM[1 - G.atk[0]].n} vám hází klacky pod nohy`, 'top');
+    if (ph === 'run') return ban('Utíkejte!', G.atk.length === 2 ? 'Střídejte levou a pravou' : `Střídejte levou a pravou! ${TEAM[1 - G.atk[0]].n} vám hází klacky pod nohy`, 'top');
     if (ph === 'after') return ban(G.atk.every((t) => !o.loss[t]) ? 'Utekli!' : 'Hejkal je dohonil', G.atk.map((t) => `<span class="c${t}">${TEAM[t].n}</span> ${o.loss[t] ? 'ztrácejí ' + srd(o.loss[t]) + ' a jsou celí od soplu' : 'neztratili nic'}`).join('<br>') + (o.prd ? '<br>Hejkal si vzteky prdl' : ''), 'top');
     if (ph === 'mini') return ban({ svetlusky: 'Chyťte světlušky!', pamet: 'Zopakujte tvary!', mlyn: 'Trefte mlýnské kolo!' }[o.game], `Hrají jen <span class="c${G.champ}">${TEAM[G.champ].n}</span>. Čím víc hvězdiček, tím míň smůly na kole.`, 'top');
     if (ph === 'wheel') { const w = o.wheel; return w.done ? ban(w.seg[w.idx] === 'pech' ? 'Pechvogel!' : R.WHEEL[w.seg[w.idx]].replace(/^Jim /, '').replace(/^./, (x) => x.toUpperCase()) + '!', WTXT(w.seg[w.idx]), 'top') : w.on ? ban('') : ban('Kolo štěstí', `<span class="c${G.champ}">${TEAM[G.champ].n}</span>, roztočte ho na telefonu!`, 'top'); }
@@ -191,8 +198,8 @@ export function startHost(root, fast) {
   function hud() {
     const s = R.scale(players());
     G.T.forEach((t, i) => {
-      let h = `<h3>${TEAM[i].n}</h3><div class="hearts">${ICON.heart.repeat(t.hp)}${t.hp ? '' : 'bez srdíček'}</div><div class="m"><i>${ICON.fire}</i><div class="bar fire"><b style="width:${Math.round(t.fire)}%"></b></div></div><div class="m"><i>${ICON.food}</i><div class="bar food${t.food >= s.need ? ' ok' : ''}"><b style="width:${Math.min(100, Math.round(100 * t.food / s.need))}%"></b></div></div><div class="m"><i class="tr">${ICON.track}</i><div class="bar track"><b style="width:${Math.round(100 * t.anp / s.cost)}%"></b></div></div>`;
-      const f = G.fx, tag = ['day', 'dawn', 'wheel'].includes(G.ph) ? [f.off[i] ? `<em class="${f.off[i] > 0 ? 'up' : 'dn'}">${ICON.clock}${f.off[i] > 0 ? '+' : '−'}${Math.abs(f.off[i])} s</em>` : '', f.half[i] ? `<em class="dn">${ICON.half}půl dřeva</em>` : '', f.snot[i] ? `<em class="dn">${ICON.sopel}sopel</em>` : '', f.dbl[i] ? `<em class="up">${ICON.star}${f.dbl[i]}× dvojitě</em>` : ''].join('') : ''; if (tag) h += `<div class="tags">${tag}</div>`;
+      let h = `<h3>${TEAM[i].n}</h3><div class="hearts">${ICON.heart.repeat(t.hp)}${t.hp ? '' : 'bez srdíček'}</div><div class="m"><i>${ICON.fire}</i><div class="bar fire${t.fire >= 99.5 ? ' ok' : ''}"><b style="width:${Math.round(t.fire)}%"></b></div></div><div class="m"><i>${ICON.food}</i><div class="bar food${t.food >= s.need ? ' ok' : ''}"><b style="width:${Math.min(100, Math.round(100 * t.food / s.need))}%"></b></div></div><div class="m"><i class="tr">${ICON.track}</i><div class="bar track${G.ph === 'day' && G.saved[i] ? ' ok' : ''}"><b style="width:${G.ph === 'day' && G.saved[i] ? 100 : Math.round(100 * t.anp / s.cost)}%"></b></div></div>`;
+      const f = G.fx, tag = ['day', 'dawn', 'wheel'].includes(G.ph) ? [G.ph === 'day' && G.full[i] ? `<em class="up">${ICON.star}mají všechno!</em>` : '', f.off[i] ? `<em class="${f.off[i] > 0 ? 'up' : 'dn'}">${ICON.clock}${f.off[i] > 0 ? '+' : '−'}${Math.abs(f.off[i])} s</em>` : '', f.half[i] ? `<em class="dn">${ICON.half}půl dřeva</em>` : '', f.snot[i] ? `<em class="dn">${ICON.sopel}sopel</em>` : '', f.dbl[i] ? `<em class="up">${ICON.star}${f.dbl[i]}× dvojitě</em>` : ''].join('') : ''; if (tag) h += `<div class="tags">${tag}</div>`;
       if (h !== hudHTML[i]) { hudHTML[i] = h; $('.hud.t' + i).innerHTML = h; }
     });
     const sec = Math.ceil(G.left / 1000), a = G.ph === 'day' ? `Den ${G.night} z ${G.set.nights}` : G.ph === 'intro' || G.ph === 'end' || G.ph === 'lobby' ? '' : G.ph === 'dawn' ? '' : `Noc ${G.night} z ${G.set.nights}`, b = G.ph === 'day' || G.ph === 'run' ? sec : '';
@@ -217,14 +224,14 @@ export function startHost(root, fast) {
     if (it.k !== 'track') sparks.push({ k: it.k, from, to, t: performance.now(), team: p.team });
   }
   function move(p, dt, now) {
-    const v = view(p), [cx, cy] = spot(p), work = G.ph === 'day' && online(p); if (v.fall > now) { v.mv = false; return; } let tx = cx, ty = cy;
+    const v = view(p), [cx, cy] = spot(p), work = G.ph === 'day' && online(p) && !G.full[p.team]; if (v.fall > now) { v.mv = false; return; } let tx = cx, ty = cy;
     if (work && !v.item) { const pals = team(p.team).filter((o) => o.res === p.res).sort((a, b) => a.n - b.n), i = Math.max(0, pals.indexOf(p)), [sx, sy] = SITE[p.res]; tx = mir(p.team, sx - i * 76); ty = sy + i * 20; }
     const dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy), st = (v.q.length > 1 ? 620 : 470) * per(v.y) * dt / 1000; v.at = d < 3;
     if (d > Math.max(3, st)) { v.x += dx / d * st; v.y += dy / d * st; v.mv = true; if (Math.abs(dx) > 4) v.dir = Math.sign(dx); } else { v.x = tx; v.y = ty; v.mv = false; v.at = true; }
     if (v.at && v.item) drop(p, v); else if (v.at && work && v.q.length) { const kind = v.q.shift(); let n = 1; while (v.q[0] === kind) { v.q.shift(); n++; } v.item = { k: kind, n }; } if (!work && !v.item) v.q.length = 0;
   }
   function person(p, t, now) {
-    const v = view(p), i = p.team, s0 = per(v.y), on = online(p), h = hop[p.id] || 0; if (h) hop[p.id] = Math.max(0, h - 0.045); const day = G.ph === 'day', fell = v.fall > now, sc = G.ph === 'hunt' && G.atk.includes(i), g = v.mv ? (Math.sin(t / 62) > 0 ? 1 : -1) : 0, rest = v.sit > now, working = day && v.at && !v.item && !v.mv && on && !G.paused && !rest;
+    const v = view(p), i = p.team, s0 = per(v.y), on = online(p), h = hop[p.id] || 0; if (h) hop[p.id] = Math.max(0, h - 0.045); const day = G.ph === 'day' && !G.full[i], fell = v.fall > now, sc = G.ph === 'hunt' && G.atk.includes(i), g = v.mv ? (Math.sin(t / 62) > 0 ? 1 : -1) : 0, rest = v.sit > now, working = day && v.at && !v.item && !v.mv && on && !G.paused && !rest;
     const j = v.mv ? Math.abs(Math.sin(t / 62)) * 13 : Math.abs(Math.sin(h * Math.PI * 2)) * 46 * h, rot = fell ? 1.35 * ease((950 - (v.fall - now)) / 160) * ease((v.fall - now) / 160) : v.mv ? v.dir * 0.09 : working ? { wood: Math.sin(t / 150) * 0.1, food: 0, track: Math.sin(t / 420) * 0.08 }[p.res] : 0, sq = working && p.res === 'food' ? 1 - Math.max(0, Math.sin(t / 230)) * 0.12 : 1 + Math.sin(t / 420 + v.x) * 0.012;
     ctx.globalAlpha = on ? 1 : 0.45; ctx.save(); ctx.translate(v.x + (sc ? Math.sin(t / 30) * 2.5 : 0), v.y - j * s0); ctx.scale(s0, s0); ctx.rotate(rot); ctx.scale(1, sq);
     const bare = day || v.mv || fell; ctx.drawImage(sprite(p, sc || fell, bare ? { bare: true, gait: g } : undefined), -100, -216, 200, 230);
@@ -259,10 +266,12 @@ export function startHost(root, fast) {
     ctx.fillStyle = bub.ok === undefined ? '#fff3d6' : bub.ok ? '#c4f0ad' : '#ffc9bd'; ctx.beginPath(); const r = 18; ctx.moveTo(bx + r, by); ctx.arcTo(bx + w, by, bx + w, by + h, r); ctx.arcTo(bx + w, by + h, bx, by + h, r); ctx.lineTo(x + 14, by + h); ctx.lineTo(x, by + h + 20); ctx.lineTo(x - 14, by + h); ctx.arcTo(bx, by + h, bx, by, r); ctx.arcTo(bx, by, bx + w, by, r); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#2b1a12'; ctx.textAlign = 'center'; ls.forEach(([l, f], i) => { ctx.font = f; ctx.fillText(l, bx + w / 2, by + 38 + i * 32); });
   }
+  function drawClouds() { // smrad letí přes potok na soupeře
+    const now = performance.now(); for (let i = clouds.length - 1; i >= 0; i--) { const c = clouds[i], u = (now - c.t) / 2600; if (u > 1) { clouds.splice(i, 1); continue; } const e = ease(Math.min(1, u * 1.7)), who = team(c.o), q = who.length ? who.reduce((a, p) => { const [x, y] = posOf(p); return [a[0] + x / who.length, a[1] + y / who.length]; }, [0, 0]) : [800, 700], x = c.x + (q[0] - c.x) * e, y = c.y + (q[1] - 90 - c.y) * e - Math.sin(Math.PI * e) * 120, k0 = 1.3 + e * 1.7; ctx.save(); ctx.translate(x, y); ctx.scale(k0, k0); ctx.globalAlpha = 1; Art.drawPuff(ctx, Math.max(0.05, (u - 0.55) * 2.1)); ctx.restore(); if (u > 0.55) label('Fuj, smrad!', q[0], q[1] - 250, '#d6f08a', 30); }
+  }
   function drawGags() {
     for (let i = gags.length - 1; i >= 0; i--) {
       const g = gags[i], u = (performance.now() - g.t) / 2200; if (u > 1) { gags.splice(i, 1); continue; } ctx.save(); ctx.translate(g.x + (g.k === 'pech' ? 34 : -40), g.y - 50); ctx.scale(1.5, 1.5); Art.drawPuff(ctx, Math.min(1, u * 1.25)); ctx.restore();
-      if (g.k === 'bobek') { ctx.save(); ctx.translate(g.x - u * 1364, 868); Art.drawPoop(ctx, 1, performance.now()); ctx.restore(); }
       if (g.k === 'pech' && img.ptak.complete) { const bx = g.x - 260 + u * 520, by = g.y - 395 + Math.sin(u * 15) * 16; ctx.drawImage(img.ptak, bx - 62, by - 62, 124, 124); if (u > 0.3) { ctx.beginPath(); ctx.ellipse(g.x - 90 + u * 30, Math.min(g.y + 4, by + 60 + (u - 0.3) * 900), 8, 12, 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); } }
     }
   }
@@ -303,7 +312,7 @@ export function startHost(root, fast) {
     Art.drawWheel(ctx, G.paused ? 0 : t, night); lurk(t);
     const hunt = G.ph === 'hunt' || G.ph === 'after';
     if (hunt) { const e = G.ph === 'hunt' ? ease(pr * 1.25) : 1 - ease(pr * 1.6), tx = G.atk.length === 2 ? 800 : FX[G.atk[0]] + (G.atk[0] ? -215 : 215); if (e > 0.02) hejkal(745 + (tx - 745) * ease(e * 1.2), 632 + 138 * e, 0.17 + 0.73 * e, t, e); }
-    camps(t, dt); { const b = botIn(); if (b) { const [x, y, z] = posOf(b); bubble(x, y - 212 * z); } } drawGags();
+    camps(t, dt); { const b = botIn(); if (b) { const [x, y, z] = posOf(b); bubble(x, y - 212 * z); } } drawGags(); drawClouds();
     pops();
     if (G.ph === 'mini') miniScene(t, pr); if (G.ph === 'wheel') wheelScene(t);
     if (G.ph === 'dawn' && G.out.gift) (G.help[G.out.gift.t] === 'sova' ? owl : mia)(t, pr, FX[G.out.gift.t]);
@@ -325,11 +334,11 @@ export function startHost(root, fast) {
     // druhý tým stojí opodál a seká klacky
     players().filter((p) => !G.atk.includes(p.team)).forEach((p, i) => { const x = 1410 - i * 104, a = Math.sin(t / 170 + i); ctx.save(); ctx.translate(x, 756); ctx.scale(0.62, 0.62); ctx.rotate(a * 0.07); ctx.drawImage(sprite(p, false, { bare: true }), -100, -216, 200, 230); ctx.restore(); ctx.save(); ctx.translate(x - 26, 716); ctx.rotate(-0.5 + a * 0.75); ctx.drawImage(img.axe, -22, -32, 42, 42); ctx.restore(); label(p.nm, x, 778, TEAM[p.team].l, 19); });
     hejkal(hx, 852 + Math.abs(Math.sin(t / 150)) * -18, 0.86, t, 1);
-    const thing = (k, x, y, z) => { if (k === 'bobek') { ctx.save(); ctx.translate(x, y); Art.drawPoop(ctx, z || 1, t); ctx.restore(); } else { ctx.save(); ctx.translate(x, y - 14); ctx.rotate((x / 90) % 6.28); ctx.drawImage(img.wood, -42, -42, 84, 84); ctx.restore(); } };
+    const logAt = (x, y, turn) => { ctx.save(); ctx.translate(x, y - 14); ctx.rotate(turn); ctx.drawImage(img.wood, -42, -42, 84, 84); ctx.restore(); };
     rs.forEach((p, i) => {
-      const v = rv(p), x = runX(p, i, want, now), stop = v.stop > now, hu = (now - (v.hop || -1e9)) / 640, up = hu < 1 ? Math.sin(Math.PI * hu) * 170 : 0, y = 850 - (stop ? 0 : up || Math.abs(Math.sin(t / 110 + i)) * 42);
-      if (v.gate) thing(v.gate.k, x + gateX(v.gate, now), 866); if (v.past) { const px = v.past.x - (now - v.past.t) * 0.72; if (px < -800) v.past = null; else thing(v.past.k, x + px, 866); } if (stop) thing(v.under, x + 6, 868, 1.15);
-      ctx.save(); ctx.translate(x, y); ctx.rotate(stop ? -0.16 + Math.sin(t / 60) * 0.04 : up ? 0.18 : 0.1 + Math.sin(t / 110 + i) * 0.05); ctx.drawImage(sprite(p, true, { bare: true, gait: stop ? 0 : up ? 1 : Math.sin(t / 75 + i * 2) > 0 ? 1 : -1 }), -100, -216, 200, 230); ctx.restore();
+      const v = rv(p), x = runX(p, i, want, now), stop = v.stop > now, y = 850 - (stop ? 0 : Math.abs(Math.sin(t / 110 + i)) * 42);
+      if (v.gate) { const q = (now - v.gate.t) / v.gate.d; if (q > 2) v.gate = null; else if (q > 0.4) logAt(x + gateX(v.gate, now), 866, now / 90); } if (stop) logAt(x + 40, 870, 0.3);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(stop ? 0.42 + Math.sin(t / 60) * 0.05 : 0.1 + Math.sin(t / 110 + i) * 0.05); ctx.drawImage(sprite(p, true, { bare: true, gait: stop ? 0 : Math.sin(t / 75 + i * 2) > 0 ? 1 : -1 }), -100, -216, 200, 230); ctx.restore();
       label(p.nm, x, 890, TEAM[p.team].l); const w = Math.min(1, (p.taps || 0) / need1(p)); ctx.fillStyle = 'rgba(8,18,24,.75)'; ctx.fillRect(x - 50, 560, 100, 16); ctx.fillStyle = w >= 1 ? '#8fe07a' : stop ? '#ff7a5c' : '#ffc24a'; ctx.fillRect(x - 47, 563, 94 * w, 10); if (p.bot) bubble(x, 548);
     });
     for (let i = flyLogs.length - 1; i >= 0; i--) { const f = flyLogs[i], u = (now - f.t) / 620; if (u >= 1.9) { flyLogs.splice(i, 1); continue; } if (u < 1) { const x = 1400 - 40 * u, y = 700 + 160 * u - Math.sin(Math.PI * u) * 230; ctx.save(); ctx.translate(x, y); ctx.rotate(-u * 9); ctx.drawImage(img.wood, -44, -44, 88, 88); ctx.restore(); } label(f.n + ' hází klacek!', 1330, 600 - u * 26, '#fff3d6', 27); }
@@ -344,7 +353,7 @@ export function startHost(root, fast) {
   }
   const WC = { casplus: ['#3f9a63', 'clock'], casminus: ['#c8483f', 'clock'], pul: ['#c8733a', 'half'], sopel: ['#5f8f2c', 'sopel'], jidlo: ['#3f7fc9', 'food'], dvakrat: ['#8a55c9', 'star'], srdce: ['#d9537a', 'heart'], drevo: ['#8a5a36', 'wood'], pech: ['#2b2f55', 'ptak'] }; let lastSeg = -1;
   function wheelScene(t) {
-    const w = G.out.wheel; if (!w) return; const A = Math.PI / 4, end = -Math.PI / 2 - (w.idx + 0.5) * A - 12 * Math.PI, u = w.on ? clamp(1 - (G.left - 3900) / (SPIN - 3900), 0, 1) : 0, rot = w.on ? (end * (1 - (1 - u) ** 3)) + (w.a0 || 0) * (1 - u) : (w.a0 = Math.sin(t / 1300) * 0.12), cx = 800, cy = 545, r0 = 268;
+    const w = G.out.wheel; if (!w) return; const A = Math.PI / 4, end = -Math.PI / 2 - (w.idx + 0.5) * A - 22 * Math.PI, u = w.on ? clamp(1 - (G.left - 3900) / (SPIN - 3900), 0, 1) : 0, rot = w.on ? (end * (1 - (1 - u) ** 3)) + (w.a0 || 0) * (1 - u) : (w.a0 = Math.sin(t / 1300) * 0.12), cx = 800, cy = 545, r0 = 268;
     const seg = Math.floor((((-Math.PI / 2 - rot) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / A); if (w.on && u < 1 && seg !== lastSeg) { lastSeg = seg; sfx('click'); }
     ctx.fillStyle = 'rgba(6,16,26,.55)'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(cx, cy); ctx.beginPath(); ctx.arc(0, 0, r0 + 20, 0, 7); ctx.fillStyle = '#7a4f30'; ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, r0 + 8, 0, 7); ctx.fillStyle = '#ffd25a'; ctx.fill(); ctx.rotate(rot);
     w.seg.forEach((k, i) => { ctx.save(); ctx.rotate(i * A); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r0, 0, A); ctx.closePath(); ctx.fillStyle = WC[k][0]; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff3d6'; ctx.stroke(); ctx.rotate(A / 2); ctx.drawImage(img[WC[k][1]], r0 - 78, -33, 66, 66); ctx.font = '900 21px Nunito, sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(R.WHEEL[k], r0 - 84, 7); ctx.restore(); });
@@ -397,7 +406,7 @@ export function startHost(root, fast) {
   let lastFl = 0;
   function logic() {
     const now = performance.now(), dt = Math.min(1500, now - last) * speed; last = now;
-    bot(dt); if (G.ph === 'wheel' && !G.paused) { const w = G.out.wheel; if (w && !w.on && G.left - dt <= SPIN) spin(); if (w && w.on && !w.done && G.left < 3900) wheelDone(); } if (!G.paused && G.dur && G.left > 0) { G.left -= dt; if (G.left <= 0) { G.left = 0; next(); } }
+    if (G.ph === 'day' && !G.paused) checkFull(); bot(dt); if (G.ph === 'wheel' && !G.paused) { const w = G.out.wheel; if (w && !w.on && G.left - dt <= SPIN) spin(); if (w && w.on && !w.done && G.left < 3900) wheelDone(); } if (!G.paused && G.dur && G.left > 0) { G.left -= dt; if (G.left <= 0) { G.left = 0; next(); } }
     if (now - lastFl > 700) { lastFl = now; flame(G.ph === 'run' ? 0 : G.ph === 'lobby' ? 0.45 : clamp((G.T[0].fire + G.T[1].fire) / 150, 0.12, 1)); }
     hud(); flush(now); if (now - lastPing > 3000) { lastPing = now; if (G.ph !== 'lobby') save(); else { players().filter((p) => !p.bot && p.seen && Date.now() - p.seen > 40000).forEach((p) => { delete G.P[p.id]; dirty = true; }); save(); } }
   }
@@ -409,8 +418,8 @@ export function startHost(root, fast) {
   const full = () => { unlock(); wake(); setTimeout(warm, 400); const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !document.fullscreenElement) { try { const r = f.call(d); if (r && r.catch) r.catch(() => {}); } catch (e) { /* televize to neumí */ } } $('.snd').hidden = true; };
   $('.snd').onclick = full; $('.go').onclick = () => { unlock(); setTimeout(warm, 400); if (G.ph === 'lobby' || G.ph === 'end') begin(); };
   autoUnlock(); addEventListener('keydown', () => { if (running()) $('.snd').hidden = true; });
-  if (!Array.isArray(G.help)) G.help = ['sova', 'mia']; if (!G.fx) G.fx = R.noFx(); G.logs = G.logs || []; G.used = G.used || []; G.set = { ...fresh().set, ...G.set }; syncBot(); build(); lobby(); draw(); requestAnimationFrame(frame);
+  if (!Array.isArray(G.help)) G.help = ['sova', 'mia']; if (!G.fx) G.fx = R.noFx(); G.logs = G.logs || []; G.used = G.used || []; G.full = G.full || [false, false]; G.saved = G.saved || [0, 0]; G.pn = G.pn || [0, 0]; G.set = { ...fresh().set, ...G.set }; syncBot(); build(); lobby(); draw(); requestAnimationFrame(frame);
   joinRoom(G.code, 'tv', onMsg, (n) => { const e = $('.net'); e.hidden = n > 0; e.textContent = 'Připojuji se k internetu…'; if (n) dirty = true; }).then((x) => { net = x; });
   checkServer(); const peekNew = () => { if (!document.hidden && G.ph === 'lobby' && $('.veil:not(.v2)').hidden) checkServer(); }; setInterval(peekNew, 60000); document.addEventListener('visibilitychange', peekNew); addEventListener('pageshow', (e) => { if (e.persisted) peekNew(); });
-  window.__hra = { RV, throwLog, spin, need1, R, openFame, get B() { return B; }, set B(v) { B = v; mini(); }, peek: () => peek && { k: peek.k, u: (performance.now() - peek.t) / 3200 }, V, pause, openSet, setBot, gag, syncBot, get G() { return G; }, go, next, setLeft(v) { G.left = v; }, url, logic };
+  window.__hra = { stink, checkFull, RV, throwLog, spin, need1, R, openFame, get B() { return B; }, set B(v) { B = v; mini(); }, peek: () => peek && { k: peek.k, u: (performance.now() - peek.t) / 3200 }, V, pause, openSet, setBot, gag, syncBot, get G() { return G; }, go, next, setLeft(v) { G.left = v; }, url, logic };
 }

@@ -77,6 +77,5 @@ export function drawSnot(c, t, lean) { // kreslí se přes Hejkala, počátek = 
   };
   one(-13, -268, 20 + 9 * Math.sin(t / 500), 5.5, 2); one(12, -268, L, 9.5, 0); return u;
 }
-// ---------- bobek a obláčky ----------
-export function drawPoop(c, s = 1, t = 0) { c.save(); c.scale(s, s); ell(c, 0, 2, 34, 7, 'rgba(0,0,0,.3)'); path(c, 'M-30 0 C-38-14-26-20-20-19 C-28-30-14-36-9-34 C-13-44-2-48 6-56 C8-46 16-42 11-34 C22-34 26-24 19-19 C32-18 36-8 29 0 Z', '#7b4a26'); line(c, 'M-18-17 Q2-10 20-18M-8-33 Q3-28 11-34', '#57301a', 3); line(c, 'M-22-9 Q-20-14-14-13M-12-26 Q-11-30-6-30', '#a86d3f', 3); for (const x of [-20, 0, 20]) line(c, `M${x}-62 q${5 + Math.sin(t / 200 + x) * 3}-7 0-13 q-5-6 0-12`, 'rgba(160,205,70,.75)', 3.4); c.restore(); }
+// ---------- obláčky ----------
 export function drawPuff(c, u) { c.globalAlpha = Math.max(0, 1 - u); for (const [x, y, r] of [[0, 0, 25], [-27, 7, 18], [24, 9, 19], [-10, -19, 17], [15, -16, 15]]) ell(c, x * (0.6 + u), y * (0.6 + u) - u * 34, r * (0.5 + u * 0.8), r * (0.5 + u * 0.8), '#a9d14a'); for (const [x, y, r] of [[-7, -4, 10], [18, 3, 7]]) ell(c, x * (0.6 + u), y - u * 34, r, r, '#cfea86'); c.globalAlpha = 1; }

@@ -45,18 +45,6 @@ export function fireBed(sr) {
 export function click(sr) { const n = Math.round(sr * 0.07), b = new Float32Array(n); let p = 0, q = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += 2 * Math.PI * (310 * Math.exp(-t / 0.02) + 150) / sr; q += 2 * Math.PI * 890 / sr; b[i] = Math.sin(p) * Math.exp(-t / 0.013) + Math.sin(q) * Math.exp(-t / 0.005) * 0.35 + (R() * 2 - 1) * Math.exp(-t / 0.0016) * 0.5; } return fade(norm(lp(b, 2100, sr), 0.8), sr, 1); }
 // poleno do ohně
 export function log(sr) { const n = Math.round(sr * 0.3), b = new Float32Array(n); let p = 0; const f = rr(210, 270); for (let i = 0; i < n; i++) { const t = i / sr; p += 2 * Math.PI * f / sr; b[i] = Math.sin(p) * Math.exp(-t / 0.03) + Math.sin(p * 2.31) * Math.exp(-t / 0.016) * 0.5 + (R() * 2 - 1) * (Math.exp(-t / 0.006) * 0.5 + 0.16 * Math.exp(-(((t - 0.1) / 0.06) ** 2))); } return fade(norm(lp(b, 3200, sr), 0.85), sr, 2); }
-// prd: nepravidelné pulzy (jako když vibrují rty), každý rozezní dutinu
-export function fart(sr, kind) {
-  const K = { kratky: [0.34, 118, 92, 0.1, 430, 0.3], dlouhy: [1.15, 92, 58, 0.16, 340, 0.45], mokry: [0.85, 84, 66, 0.34, 400, 0.85], pisklavy: [0.72, 150, 262, 0.07, 620, 0.2] }[kind], [len, f0, f1, jit, form, wet] = K;
-  const n = Math.round(sr * len), b = new Float32Array(n); let t = 0.004, wob = R() * 6;
-  while (t < len - 0.02) {
-    const u = t / len, flut = 1 + 0.16 * Math.sin(wob + t * rr(36, 44)) + (u > 0.72 ? 0.28 * Math.sin(t * 120) : 0), f = (f0 + (f1 - f0) * u ** 1.3) * flut * (1 + rr(-jit, jit));
-    const env = Math.min(1, t / 0.03) * (u < 0.7 ? 1 : Math.max(0, 1 - ((u - 0.7) / 0.3) ** 1.6)) * rr(0.72, 1), at = Math.round(t * sr), T = 1 / Math.max(35, f), w1 = 2 * Math.PI * form * rr(0.94, 1.06) / sr, w2 = 2 * Math.PI * form * 2.55 / sr, d1 = 0.0052 * sr, d2 = 0.0022 * sr, m = Math.min(n - at, Math.round(T * 2.4 * sr));
-    for (let i = 0; i < m; i++) b[at + i] += env * (Math.exp(-i / d1) * Math.sin(w1 * i) + 0.5 * Math.exp(-i / d2) * Math.sin(w2 * i) + 0.9 * Math.exp(-i / (d1 * 0.9)) * Math.sin(w1 * 0.42 * i) + wet * 0.5 * (R() * 2 - 1) * Math.exp(-i / (d1 * 0.5)));
-    t += T;
-  }
-  return fade(norm(hp(lp(b, 2600, sr), 55, sr), 0.95), sr, 4);
-}
 // popotáhnutí soplu
 export function sniff(sr) { const n = Math.round(sr * 0.5), b = new Float32Array(n); let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / sr, u = t / 0.5, f = 500 + 1900 * u, a = 2 * Math.PI * f / sr, e = Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.8 * (1 + 0.55 * Math.sign(Math.sin(t * 2 * Math.PI * 46)) * (u > 0.35 ? 1 : 0.2)); z += a * ((R() * 2 - 1) - 0.34 * z - y); y += a * z; b[i] = z * Math.max(0, e); } return fade(norm(b, 0.7), sr, 8); }
 // mňau: hlasivkové pulzy, které projdou měnícími se formanty m–i–a–u

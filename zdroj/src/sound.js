@@ -1,16 +1,19 @@
 import * as S from './synth.js';
-let level = 0.8, master = null;
+import PRD from '../assets/prd.mp3';
+let level = 0.8, master = null, prd = null, prdLoad = false; // prd = nahrávka z přílohy
 let ac = null, out = null, noiseBuf = null, muted = false, bank = {}, bed = null, bedGain = null, fire = 0, timer = null;
 const mk = (d) => { const b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); return b; };
 const get = (name, count, make) => { if (!bank[name]) bank[name] = Array.from({ length: count }, (_, i) => mk(make(i))); return bank[name][Math.floor(Math.random() * count)]; };
 export function unlock() {
   try {
     if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); out = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : level; out.connect(master); master.connect(ac.destination); const d = new Float32Array(ac.sampleRate); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noiseBuf = mk(d); }
+    if (!prd && !prdLoad) { prdLoad = true; const raw = atob(PRD), u = new Uint8Array(raw.length); for (let i = 0; i < u.length; i++) u[i] = raw.charCodeAt(i); ac.decodeAudioData(u.buffer, (b) => { prd = b; }, () => { prdLoad = false; }); }
     if (ac.state !== 'running') ac.resume().then(() => flame(fire)).catch(() => {});
   } catch (e) { return false; }
   return true;
 }
 export function autoUnlock() { for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { passive: true }); }
+export const hasPrd = () => !!prd;
 export const running = () => !!ac && ac.state === 'running';
 export const mute = (v) => { muted = v; if (master) master.gain.value = v ? 0 : level; if (v && window.speechSynthesis) speechSynthesis.cancel(); };
 export const volume = (v) => { level = v; mute(v === 0); };
@@ -20,7 +23,7 @@ const tone = (f0, f1, at, len, type = 'triangle', vol = 0.16) => {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.03);
 };
 const noise = (at, len, freq, vol = 0.2, q = 1) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.6); s.stop(t + len + 0.02); };
-const sr = () => ac.sampleRate, v = (a, b) => a + Math.random() * (b - a), FARTS = ['kratky', 'dlouhy', 'mokry', 'pisklavy'];
+const sr = () => ac.sampleRate, v = (a, b) => a + Math.random() * (b - a);
 export const FX = {
   click: () => play(get('click', 3, () => S.click(sr())), 0.55, 0, v(0.94, 1.07)),
   ok: () => { tone(620, 660, 0.05, 0.1, 'triangle', 0.1); tone(930, 940, 0.13, 0.16, 'triangle', 0.1); },
@@ -38,7 +41,7 @@ export const FX = {
   chroup: () => play(get('chroup', 3, () => S.crunch(sr())), 0.6),
   tap: () => play(get('click', 3, () => S.click(sr())), 0.3, 0, v(1.1, 1.3)),
   log: () => { play(get('log', 3, () => S.log(sr())), 0.7, 0, v(0.9, 1.12)); play(get('pop', 5, () => S.crackle(sr(), true)), 0.3, 0.09, v(0.9, 1.3)); },
-  fart: (kind, vol = 1) => { const k = FARTS.includes(kind) ? kind : FARTS[Math.floor(Math.random() * 4)]; play(get('fart-' + k, 2, () => S.fart(sr(), k)), vol, 0, v(0.92, 1.1)); },
+  fart: () => { if (prd) play(prd, 1); },
   sniff: () => play(get('sniff', 2, () => S.sniff(sr())), 0.5, 0, v(0.9, 1.1)),
   mnau: (vol = 0.75) => play(get('mnau', 4, (i) => S.meow(sr(), i % 2)), vol, 0, v(0.94, 1.1)),
   hu: () => play(get('hu', 1, () => S.hoot(sr())), 0.6),
@@ -47,7 +50,7 @@ export const FX = {
   win: () => { [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => tone(f, f, i * 0.14, 0.32, 'triangle', 0.15)); },
 };
 export function sfx(n, ...a) { if (!ac || muted || ac.state !== 'running') return; try { FX[n](...a); } catch (e) { /* zvuk není nutný */ } }
-export function warm() { if (!running()) return; try { get('click', 3, () => S.click(sr())); get('step', 8, () => S.step(sr())); get('log', 3, () => S.log(sr())); get('pop', 5, () => S.crackle(sr(), true)); FARTS.forEach((k) => get('fart-' + k, 2, () => S.fart(sr(), k))); } catch (e) { /* připraví se později */ } }
+export function warm() { if (!running()) return; try { get('click', 3, () => S.click(sr())); get('step', 8, () => S.step(sr())); get('log', 3, () => S.log(sr())); get('pop', 5, () => S.crackle(sr(), true)); } catch (e) { /* připraví se později */ } }
 // oheň: 0 = ticho, 1 = pořádně velký; volá se průběžně podle síly obou ohňů
 export function flame(level) {
   fire = level; if (!running()) return;

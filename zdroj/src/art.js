@@ -1,6 +1,6 @@
 import { PEOPLE, drawPerson } from './people.js';
-import { drawMarbi, drawMia, drawDog, drawBunny, drawSnot, drawPoop, drawPuff } from './friends.js';
-export { PEOPLE, drawMia, drawSnot, drawPoop, drawPuff };
+import { drawMarbi, drawMia, drawDog, drawBunny, drawSnot, drawPuff } from './friends.js';
+export { PEOPLE, drawMia, drawSnot, drawPuff };
 export const HELPERS = { mia: { n: 'Mia', v: 'přinesla', s: 'mnau', o: 'Mňau!' }, pes: { n: 'Pejsek', v: 'přinesl', s: 'haf', o: 'Haf!' }, zajicek: { n: 'Zajíček', v: 'přinesl', s: 'chroup', o: 'Chroup!' }, sova: { n: 'Sova', v: 'přinesla', s: 'hu', o: 'Hú!' } };
 export function drawHelper(c, kind, team, t, load) { if (kind === 'sova') drawAnimal(c, 'sova', team === TEAM[1] ? 1 : 0); else ({ mia: drawMia, pes: drawDog, zajicek: drawBunny }[kind] || drawMia)(c, team, t, load); }
 // Všechny obrázky jsou kreslené kódem: les, ohně, zvířátka i Hejkal.
@@ -200,7 +200,6 @@ export const ICON = {
   heart: svg('<path d="M24 42C6 29 4 20 7 13c4-8 14-7 17 1 3-8 13-9 17-1 3 7 1 16-17 29z" fill="#ef4056"/><path d="M12 15c2-4 6-4 8-2" fill="none" stroke="#ffb0b5" stroke-width="3" stroke-linecap="round"/>'),
   fire: svg('<path d="M24 4c2 9 13 13 13 25 0 9-6 15-13 15s-13-6-13-14c0-6 4-9 6-14 2 3 3 5 3 8 4-5 6-12 4-20z" fill="#ff7a1c"/><path d="M24 24c1 5 6 7 6 12a6 6 0 0 1-12 0c0-5 5-7 6-12z" fill="#ffd964"/>'),
   gift: svg('<path d="M8 20h32v22H8z" fill="#ef4056"/><path d="M5 13h38v9H5z" fill="#ff6a78"/><path d="M21 13h6v29h-6z" fill="#ffd964"/><path d="M24 13C14 14 10 4 17 4c4 0 6 5 7 9 1-4 3-9 7-9 7 0 3 10-7 9z" fill="none" stroke="#ffd964" stroke-width="3.500"/>'),
-  bobek: svg('<path d="M8 41c-6-8 1-12 5-12-4-6 3-10 7-9-2-6 4-8 8-13 1 6 6 8 3 13 6 0 8 6 4 9 7 1 9 7 5 12z" fill="#7b4a26"/><path d="M14 30q10 5 20-1M20 20q5 3 11 0" fill="none" stroke="#57301a" stroke-width="2" stroke-linecap="round"/>'),
   puff: svg('<g fill="#a9d14a"><circle cx="24" cy="27" r="12"/><circle cx="12" cy="31" r="9"/><circle cx="36" cy="31" r="9"/><circle cx="18" cy="17" r="8"/><circle cx="31" cy="16" r="7"/></g><circle cx="20" cy="24" r="5" fill="#cfea86"/>'),
   ptak: svg('<path d="M9 30C2 30 1 24 2 20c5 3 8 3 11 1z" fill="#2b2f55"/><path d="M8 29c0-13 8-19 17-19s16 7 16 16-7 16-17 16S8 38 8 29z" fill="#3d4379"/><path d="M16 33c0-6 5-9 10-9s10 4 10 9-5 8-10 8-10-3-10-8z" fill="#aab3e0"/><path d="M22 11c-3-4-7-5-9-4 2 1 3 3 4 6M26 10c0-5-2-8-5-8 1 2 1 5 1 8" fill="#2b2f55"/><circle cx="25" cy="20" r="5.400" fill="#fff"/><circle cx="36" cy="20" r="5" fill="#fff"/><circle cx="26" cy="21.500" r="2.200" fill="#1b1410"/><circle cx="35.500" cy="21.500" r="2.200" fill="#1b1410"/><path d="M20 14.500l8-2.500M40.500 15l-7-3" stroke="#1b1f40" stroke-width="2.400" stroke-linecap="round"/><path d="M28 25l12 2-10 5z" fill="#ffad33"/><path d="M19 42v4M28 42v4M16 46h5M26 46h5" stroke="#ffad33" stroke-width="2.200" stroke-linecap="round"/><path d="M22 27c-3 3-3 6 0 6s3-3 0-6z" fill="#7cc0ff"/>'),
   ear: svg('<path d="M6 18h8l11-9v30l-11-9H6z" fill="currentColor"/><path d="M31 17c4 4 4 10 0 14M36 12c7 7 7 17 0 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/>'),

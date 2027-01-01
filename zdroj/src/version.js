@@ -1,5 +1,5 @@
 // Číslo verze. S každou aktualizací zvýšit (2.3, 2.4, 2.5 …).
-export const VERSION = '2.3';
+export const VERSION = '2.4';
 const num = (v) => String(v || '0').split('.').map(Number);
 export const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 // načte novější stránku pod novou adresou, aby ji prohlížeč nevzal ze své paměti
