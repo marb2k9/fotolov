@@ -4,7 +4,7 @@ import * as R from './rules.js';
 import * as Art from './art.js';
 import { nextQuestion } from './questions.js';
 import { sfx, say, unlock, autoUnlock, running, volume, flame, warm } from './sound.js';
-import { VERSION, checkServer } from './version.js';
+import { VERSION, checkServer, forceFresh } from './version.js';
 import * as Fame from './fame.js';
 const { TEAM, ICON } = Art;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@ export function startHost(root, fast) {
   if (!G || !G.code || !G.at || Date.now() - G.at > 20 * 60000) G = fresh();
   Object.values(G.P).forEach((p) => { p.seen = 0; });
   const speed = fast || 1;
-  const link = new URL(location.href); ['tv', 'tempo', 'hrac'].forEach((k) => link.searchParams.delete(k)); link.searchParams.set('v', VERSION); link.hash = G.code; const url = link.href;
+  const link = new URL(location.href); ['tv', 'tempo', 'hrac', 'r'].forEach((k) => link.searchParams.delete(k)); link.searchParams.set('v', VERSION); link.hash = G.code; const url = link.href;
   root.innerHTML = `<canvas id="scene"></canvas>
   <div class="tv">
     <div class="hud t0"></div><div class="hud t1"></div>
@@ -374,7 +374,7 @@ export function startHost(root, fast) {
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   function panel() {
     const seg = (t, k, v, opts) => `<div class="line"><span>${t}</span><div class="opt">${opts.map(([x, l]) => `<button type="button" data-a="${k}:${x}" aria-pressed="${x === v}">${l}</button>`).join('')}</div></div>`, run = G.ph !== 'lobby', act = (k, l, c) => `<button type="button" class="act ${c || ''}" data-a="${k}">${sure === k ? 'Opravdu? Klikni ještě jednou' : l}</button>`, H = Object.entries(HELP).map(([k, h]) => [k, h.n]);
-    $('.panel:not(.fame)').innerHTML = `<h2>Nastavení</h2>${seg('Zvuk', 'snd', snd.v, [[0, 'Vypnutý'], [1, 'Potichu'], [2, 'Středně'], [3, 'Nahlas']])}${seg('Celá obrazovka', 'full', isFull() ? 1 : 0, [[1, 'Ano'], [0, 'Ne']])}${seg('Komu pomáhá Marbí', 'bot', G.set.bot, [[-1, 'Nikomu'], [0, 'Modrým'], [1, 'Červeným']])}${seg('Útěk před Hejkalem', 'hard', G.set.hard, [[0, 'Lehký'], [1, 'Střední'], [2, 'Těžký']])}${seg('Dárky Modrým nosí', 'h0', G.help[0], H)}${seg('Dárky Červeným nosí', 'h1', G.help[1], H)}<div class="acts">${act('close', run ? 'Pokračovat ve hře' : 'Hotovo', 'main')}${run ? act('again', 'Hrát znovu od začátku') + act('home', 'Zpět na úvod') : Fame.has(B) ? act('wipe', 'Vymazat síň slávy') : ''}</div><small>Než přijde Hejkal, verze ${VERSION}</small>`;
+    $('.panel:not(.fame)').innerHTML = `<h2>Nastavení</h2>${seg('Zvuk', 'snd', snd.v, [[0, 'Vypnutý'], [1, 'Potichu'], [2, 'Středně'], [3, 'Nahlas']])}${seg('Celá obrazovka', 'full', isFull() ? 1 : 0, [[1, 'Ano'], [0, 'Ne']])}${seg('Komu pomáhá Marbí', 'bot', G.set.bot, [[-1, 'Nikomu'], [0, 'Modrým'], [1, 'Červeným']])}${seg('Útěk před Hejkalem', 'hard', G.set.hard, [[0, 'Lehký'], [1, 'Střední'], [2, 'Těžký']])}${seg('Dárky Modrým nosí', 'h0', G.help[0], H)}${seg('Dárky Červeným nosí', 'h1', G.help[1], H)}<div class="acts">${act('close', run ? 'Pokračovat ve hře' : 'Hotovo', 'main')}${run ? act('again', 'Hrát znovu od začátku') + act('home', 'Zpět na úvod') : Fame.has(B) ? act('wipe', 'Vymazat síň slávy') : ''}</div><div class="acts">${act('fresh', 'Načíst nejnovější verzi (teď běží ' + VERSION + ')')}</div><small>Než přijde Hejkal, verze ${VERSION}</small>`;
   }
   function openSet() { if (!$('.veil:not(.v2)').hidden) return closeSet(); auto = !['lobby', 'end'].includes(G.ph) && !G.paused; if (auto) pause(true); sure = ''; panel(); $('.veil:not(.v2)').hidden = false; $('.panel:not(.fame) .main').focus(); }
   function closeSet() { $('.veil:not(.v2)').hidden = true; if (auto) pause(false); auto = false; }
@@ -384,6 +384,7 @@ export function startHost(root, fast) {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, [k, v] = a.split(':'); unlock();
     if (k === 'close') return closeSet();
     if (k === 'again' || k === 'home') { if (sure !== k) { sure = k; panel(); $(`[data-a="${k}"]`).focus(); return; } auto = false; $('.veil:not(.v2)').hidden = true; G.paused = false; if (k === 'again' && ready()) begin(); else toLobby(); return; }
+    if (k === 'fresh') { b.textContent = 'Stahuji novou verzi…'; b.disabled = true; save(); forceFresh(); return; }
     if (k === 'wipe') { if (sure !== k) { sure = k; panel(); $('[data-a=wipe]').focus(); return; } B = Fame.wipe(B); Fame.save(B); lastB = 0; sendBoard(performance.now()); mini(); dirty = true; }
     sure = ''; if (k === 'snd') { snd.v = +v; store.set('hejkal-zvuk', snd); volume(VOL[snd.v]); setTimeout(() => sfx('ok'), 60); }
     if (k === 'full') { if (+v) full(); else { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x && isFull()) try { x.call(document); } catch (er) { /* nejde */ } } setTimeout(() => { if (!$('.veil:not(.v2)').hidden) { panel(); } }, 400); }
@@ -410,6 +411,6 @@ export function startHost(root, fast) {
   autoUnlock(); addEventListener('keydown', () => { if (running()) $('.snd').hidden = true; });
   if (!Array.isArray(G.help)) G.help = ['sova', 'mia']; if (!G.fx) G.fx = R.noFx(); G.logs = G.logs || []; G.used = G.used || []; G.set = { ...fresh().set, ...G.set }; syncBot(); build(); lobby(); draw(); requestAnimationFrame(frame);
   joinRoom(G.code, 'tv', onMsg, (n) => { const e = $('.net'); e.hidden = n > 0; e.textContent = 'Připojuji se k internetu…'; if (n) dirty = true; }).then((x) => { net = x; });
-  checkServer(); setInterval(() => { if (G.ph === 'lobby' && !n0()) checkServer(); }, 120000);
+  checkServer(); const peekNew = () => { if (!document.hidden && G.ph === 'lobby' && $('.veil:not(.v2)').hidden) checkServer(); }; setInterval(peekNew, 60000); document.addEventListener('visibilitychange', peekNew); addEventListener('pageshow', (e) => { if (e.persisted) peekNew(); });
   window.__hra = { RV, throwLog, spin, need1, R, openFame, get B() { return B; }, set B(v) { B = v; mini(); }, peek: () => peek && { k: peek.k, u: (performance.now() - peek.t) / 3200 }, V, pause, openSet, setBot, gag, syncBot, get G() { return G; }, go, next, setLeft(v) { G.left = v; }, url, logic };
 }
