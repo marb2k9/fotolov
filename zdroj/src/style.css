@@ -54,8 +54,14 @@ svg{display:block;width:100%;height:100%}
 .btns button{margin:0 calc(var(--u)*.4);padding:calc(var(--u)*.55) calc(var(--u)*1.1);border-radius:calc(var(--u)*2);background:rgba(8,22,34,.82);color:#fff3d6;font-size:calc(var(--u)*1)}
 .btns .go{background:#ff8a1f;color:#2b1204;font-weight:900}
 .net{position:absolute;right:calc(var(--u)*1.4);bottom:calc(var(--u)*1.1);padding:calc(var(--u)*.5) calc(var(--u)*1.2);border-radius:calc(var(--u)*2);background:#b02f36;color:#fff;font-size:calc(var(--u)*1.1)}
+.ver{display:none;position:absolute;right:calc(var(--u)*5);bottom:calc(var(--u)*.3);font-size:calc(var(--u)*.85);opacity:.7}.host[data-ph=lobby] .ver{display:block}
 @keyframes pop{from{opacity:0;transform:translateX(-50%) scale(.85)}}
 /* ---------- telefon ---------- */
+.marbi{display:flex;align-items:center;margin-top:18px;padding:6px 14px 6px 4px;border-radius:18px;background:#1d5250}.marbi img{width:104px;flex:none}
+.helpers{display:grid;grid-template-columns:1fr 1fr;gap:8px}.helpers button{padding:4px 4px 10px;border-radius:18px;background:#1d5250;font-weight:900;font-size:18px}.helpers img{display:block;width:100%;max-width:120px;margin:0 auto}.helpers [aria-pressed=true]{background:#ffd964;color:#2b1a12}
+.q.pech{background:#dcec8a}.q.pech p{font-size:18px;line-height:1.25;margin-top:6px}.bird{width:118px;height:118px;animation:shake .5s 3}
+.run{position:relative}.gag{position:absolute;left:0;right:0;top:38%;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;animation:gag 1.5s both}.gag i{width:190px;height:190px}.gag b{padding:8px 18px;border-radius:20px;background:#fff3d6;color:#2b1a12;font:900 27px/1.1 Grandstander,sans-serif}
+@keyframes shake{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}@keyframes gag{0%{transform:scale(.3);opacity:0}12%{transform:scale(1.12);opacity:1}25%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
 .ph{--t:#2f86e0;--td:#1a4f8f;min-height:100%;display:flex;flex-direction:column;background:#123a3a;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 .ph[data-team="1"]{--t:#e0474c;--td:#8f2429}
 .ph main{flex:1;display:flex;flex-direction:column}
@@ -78,6 +84,7 @@ svg{display:block;width:100%;height:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.two button{min-height:50px;border-radius:14px;background:rgba(255,243,214,.16)}
 .camps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.camps div{padding:12px 14px;border-radius:16px;background:#1f5fa6;min-height:104px}.camps .c1{background:#b02f36}.camps b,.camps span{display:block}.camps b{font-weight:900;font-size:19px}.camps span{overflow-wrap:anywhere}.camps .zz{opacity:.7}
 .wait{margin-top:24px;font-size:21px;text-align:center}.hint{margin-top:8px;text-align:center}
+.boss .go{position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2;box-shadow:0 0 0 8px #123a3a}
 .seg{display:flex;background:#0c2c2d;border-radius:14px;padding:4px}.seg button{flex:1;min-height:46px;border-radius:11px;background:none;padding:0 6px}.seg [aria-pressed=true]{background:#ffd964;color:#2b1a12}
 .day{background:#123a3a;height:100vh;height:100dvh;max-height:900px;padding:10px 12px 14px;max-width:620px;width:100%;margin:0 auto}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tabs button{position:relative;overflow:hidden;min-height:82px;padding:6px 2px 18px;border-radius:16px;background:#1d5250;font-size:16px;line-height:1.1}.tabs i{display:block;width:38px;height:38px;margin:0 auto 1px}.tabs u{position:absolute;left:12px;right:12px;bottom:8px;height:6px;border-radius:3px;background:rgba(6,20,24,.55);overflow:hidden}.tabs u b{display:block;height:100%;width:0;background:#ffd964;transition:width .3s}.tabs [aria-pressed=true]{background:var(--t);color:#fff;box-shadow:inset 0 0 0 4px #ffd964}
@@ -95,4 +102,4 @@ svg{display:block;width:100%;height:100%}
 @keyframes hit{40%{transform:scale(.93);background:#ff8a1f}}
 @media(max-height:620px){.show span{font-size:28px;width:42px}.opts em{font-size:42px}.tabs button{min-height:58px}.tabs i{width:26px;height:26px}.opts .num span{font-size:34px}}
 @media(orientation:landscape) and (max-height:520px){.day{max-width:none}.pads button{min-height:150px}.run h1{min-height:0;font-size:24px}}
-@media(prefers-reduced-motion:reduce){.banner,.stoke.hit{animation:none}}
+@media(prefers-reduced-motion:reduce){.banner,.stoke.hit,.bird{animation:none}}
