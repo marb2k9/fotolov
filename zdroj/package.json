@@ -1,0 +1,14 @@
+{
+  "name": "nez-prijde-hejkal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "qrcode-generator": "^1.4.4",
+    "@fontsource/grandstander": "^6.0.2",
+    "@fontsource/nunito": "^6.0.2"
+  }
+}
