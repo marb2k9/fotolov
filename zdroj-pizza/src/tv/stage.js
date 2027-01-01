@@ -1,0 +1,131 @@
+// 3D kuchyň. Jen kreslí to, co jí řekne televize. O pravidlech nic neví.
+import * as THREE from 'three';
+import * as M from './models.js';
+import { kresli, kresliZakaznika, canvas } from '../shared/avatars.js';
+import { FOOD, ICO } from '../shared/food.js';
+import { BARVY } from '../rules/index.js';
+const { barva, posun, val, koule, slit } = M, ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, t) => a + (b - a) * t;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), rr = (a, b) => a + Math.random() * (b - a);
+const MISTA = [V(-5.05, 0, 1.5), V(-2.95, 0.85, -1.6), V(2.95, 0.85, -1.6), V(5.05, 0, 1.5)], VLOBBY = [V(-5.15, 0, 1.7), V(-4.95, 0, -1.6), V(4.95, 0, -1.6), V(5.15, 0, 1.7)], UPECE = [V(-5.3, 0, -2.2), V(-3.6, 0, -2.9), V(3.4, 0, -2.9), V(8.7, 0, -2.5)];
+const STUPNE = [[0, 1.9], [-2.45, 1.25], [2.45, 0.8], [4.7, 0.35]]; // stupně vítězů
+const OKNO = V(6.3, 2.0, -5.15), PEC = V(0, 1.6, -4.05), STUL = V(0, 1.56, 0.75);
+const KAMERY = { lobby: [V(0, 4.9, 12.2), V(0, 2.5, -1)], stul: [V(0, 7.3, 11.2), V(0, 2.35, 0)], okno: [V(5.6, 3.5, 2.2), V(4.95, 3.05, -5)], pec: [V(0, 3.5, 2.6), V(0, 2.35, -5)], konec: [V(4.9, 4.7, 15.6), V(4.9, 2.95, 0)] };
+
+export function vytvorScenu(cv) {
+  let gl; try { gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return null; }
+  gl.outputColorSpace = THREE.SRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color('#7a2f22'); sc.fog = new THREE.Fog('#7a2f22', 17, 32);
+  const cam = new THREE.PerspectiveCamera(37, 16 / 9, 0.5, 60), mat = (o) => new THREE.MeshToonMaterial({ gradientMap: M.grad(), ...o }), vc = mat({ vertexColors: true });
+  const tex = (w, h, f, rep) => { const k = canvas(w, h), c = k.getContext('2d'); f(c, w, h); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } t.anisotropy = 4; return t; };
+  const mesh = (g, m, x = 0, y = 0, z = 0, sh = 3) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !!(sh & 1); o.receiveShadow = !!(sh & 2); return o; };
+  // ---------- světla ----------
+  sc.add(new THREE.HemisphereLight('#fff1d8', '#b0603c', 1.75)); const sun = new THREE.DirectionalLight('#fff3dc', 2.2); sun.position.set(-5, 12, 8); sun.target.position.set(0, 0, -1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 9, bottom: -8, near: 1, far: 30 }); sun.shadow.bias = -0.002; sun.shadow.normalBias = 0.05; sc.add(sun, sun.target);
+  const zar = new THREE.PointLight('#ff8a2a', 22, 11, 1.6); zar.position.set(0, 3, -2.3); sc.add(zar);
+  // ---------- místnost ----------
+  const dlazba = tex(256, 256, (c) => { for (let i = 0; i < 4; i++) { const a = i % 2 ^ (i >> 1); c.fillStyle = a ? '#c9452f' : '#ffeccb'; c.fillRect((i % 2) * 128, (i >> 1) * 128, 128, 128); c.fillStyle = a ? '#d95a40' : '#fff6e2'; c.fillRect((i % 2) * 128 + 6, (i >> 1) * 128 + 6, 116, 110); } }, [14, 8]);
+  const podl = mesh(new THREE.PlaneGeometry(46, 26), mat({ map: dlazba }), 0, 0, 2, 2); podl.rotation.x = -Math.PI / 2; sc.add(podl);
+  const zed = tex(512, 512, (c) => { c.fillStyle = '#f5cd94'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,232,190' : '222,160,100'},.16)`; c.beginPath(); c.ellipse(Math.random() * 512, Math.random() * 512, 10 + Math.random() * 40, 6 + Math.random() * 18, 0, 0, 7); c.fill(); } }, [6, 2]);
+  const stena = mesh(new THREE.PlaneGeometry(46, 15), mat({ map: zed }), 0, 7.5, -6.3, 2); sc.add(stena);
+  const obklad = tex(256, 128, (c) => { c.fillStyle = '#2b7a5b'; c.fillRect(0, 0, 256, 128); for (let y = 0; y < 2; y++) for (let x = -1; x < 3; x++) { c.fillStyle = (x + y) % 2 ? '#3a9a72' : '#348d68'; c.beginPath(); c.roundRect ? c.roundRect(x * 128 + y * 64 + 4, y * 64 + 4, 120, 56, 8) : c.rect(x * 128 + y * 64 + 4, y * 64 + 4, 120, 56); c.fill(); } }, [18, 2.5]);
+  sc.add(mesh(new THREE.BoxGeometry(46, 2.3, 0.16), mat({ map: obklad }), 0, 1.15, -6.2, 2), mesh(new THREE.BoxGeometry(46, 0.16, 0.34), mat({ color: '#fff0d2' }), 0, 2.35, -6.15, 2));
+  // ---------- pec ----------
+  const cihly = tex(256, 256, (c) => { c.fillStyle = '#8f3d28'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) { c.fillStyle = ['#c9603f', '#d8714a', '#b9522f', '#cf6844'][(x * 3 + y * 5 + 8) % 4]; c.fillRect(x * 64 + (y % 2) * 32 + 3, y * 32 + 3, 58, 26); } }, [4, 2]);
+  const pec = new THREE.Group(); pec.position.set(0, 0, -5.6); const kg = new THREE.SphereGeometry(2.55, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), kp = kg.attributes.position, ki0 = kg.index.array, kin = []; for (let i = 0; i < ki0.length; i += 3) { const a = [0, 1, 2].map((j) => ki0[i + j]), x = a.reduce((q, j) => q + kp.getX(j), 0) / 3, y = a.reduce((q, j) => q + kp.getY(j), 0) / 3 * 1.08 - 0.15, z = a.reduce((q, j) => q + kp.getZ(j), 0) / 3; if (!(z > 0.4 && (y < 0.72 ? Math.abs(x) < 1.3 : Math.hypot(x, y - 0.72) < 1.3))) kin.push(...a); } kg.setIndex(kin); const kupole = mesh(kg, mat({ map: cihly }), 0, 1.35, 0); kupole.scale.set(1, 1.08, 0.78); pec.add(kupole, mesh(new THREE.BoxGeometry(5.7, 1.4, 3.1), mat({ map: cihly }), 0, 0.7, 0.05), mesh(new THREE.BoxGeometry(6, 0.2, 3.5), mat({ color: '#fbe3bb' }), 0, 1.42, 0.15), mesh(new THREE.CylinderGeometry(0.62, 0.78, 5, 14), mat({ map: cihly }), 0, 5.6, -0.3));
+  const obl = new THREE.Shape(); obl.moveTo(-1.55, 0); obl.lineTo(-1.55, 0.75); obl.absarc(0, 0.75, 1.55, Math.PI, 0, true); obl.lineTo(1.55, 0); obl.lineTo(-1.55, 0); const dira = new THREE.Path(); dira.moveTo(-1.18, 0); dira.lineTo(-1.18, 0.7); dira.absarc(0, 0.7, 1.18, Math.PI, 0, true); dira.lineTo(1.18, 0); obl.holes.push(dira);
+  const ram = mesh(new THREE.ExtrudeGeometry(obl, { depth: 0.7, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2, curveSegments: 18 }), mat({ color: '#fbe3bb' }), 0, 1.5, 1.5); pec.add(ram);
+  const ust = new THREE.Shape(); ust.moveTo(-1.2, 0); ust.lineTo(-1.2, 0.7); ust.absarc(0, 0.7, 1.2, Math.PI, 0, true); ust.lineTo(1.2, 0);
+  const ohen = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, s: { value: 0.5 } }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'precision mediump float;varying vec2 u;uniform float t,s;float n(vec2 p){return sin(p.x*3.1+sin(p.y*2.7+t*1.9))*.5+sin(p.x*7.3-t*2.3+p.y*3.)*.25+sin(p.y*5.-t*6.)*.25;}void main(){float h=u.y/1.9;float f=n(vec2(u.x*1.6,u.y*1.5-t*1.4))*.5+.5;float v=clamp(1.12-h*(1.35-s*.55)+(f-.5)*(.7+s*.35)-abs(u.x)*.12,0.,1.);vec3 c=mix(vec3(.3,.06,.03),vec3(.86,.2,.05),smoothstep(.15,.5,v));c=mix(c,vec3(1.,.62,.12),smoothstep(.45,.75,v));c=mix(c,vec3(1.,.95,.62),smoothstep(.78,1.,v));gl_FragColor=vec4(c,1.);}' });
+  pec.add((() => { const o = new THREE.Mesh(new THREE.ShapeGeometry(ust, 18), ohen); o.position.set(0, 1.5, 0.35); o.scale.set(1.35, 1.25, 1); return o; })()); sc.add(pec);
+  // ---------- okénko pro zákazníka ----------
+  const okno = new THREE.Group(); okno.position.set(OKNO.x, 0, -6.15); const nebe = tex(128, 256, (c) => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#2c3f86'); g.addColorStop(0.65, '#8d5fa8'); g.addColorStop(1, '#ffb36b'); c.fillStyle = g; c.fillRect(0, 0, 128, 256); c.fillStyle = '#fff6d8'; for (let i = 0; i < 26; i++) c.fillRect(Math.random() * 128, Math.random() * 120, 1.6, 1.6); });
+  okno.add(mesh(new THREE.PlaneGeometry(3.3, 3.5), new THREE.MeshBasicMaterial({ map: nebe }), 0, 3.95, 0.02, 0)); const drevo = mat({ color: '#8f4f2a' }); for (const s of [-1, 1]) okno.add(mesh(new THREE.BoxGeometry(0.26, 3.8, 0.4), drevo, s * 1.72, 3.95, 0.15)); okno.add(mesh(new THREE.BoxGeometry(4.2, 0.24, 1.15), mat({ color: '#a8653a' }), 0, 2.15, 0.45), mesh(new THREE.BoxGeometry(3.7, 0.24, 0.4), drevo, 0, 5.8, 0.15));
+  const mark = []; for (let i = 0; i < 8; i++) { const g = new THREE.CylinderGeometry(1, 1, 0.5, 8, 1, false, 0, Math.PI / 2); mark.push(posun(barva(new THREE.BoxGeometry(0.52, 0.06, 1.35), i % 2 ? '#fff6e3' : '#e5484d'), -1.83 + i * 0.523, 5.75, 0.72, 0.5)); mark.push(posun(val(0.26, 0.06, i % 2 ? '#fff6e3' : '#e5484d', 14), -1.83 + i * 0.523, 5.42, 1.33, Math.PI / 2)); g.dispose(); } okno.add(mesh(slit(mark), vc)); sc.add(okno);
+  // ---------- police, tabule, lampy ----------
+  const pol = []; const sklo = (x, y, c1, c2) => { pol.push(posun(val(0.26, 0.56, c1, 12), x, y + 0.3, -5.9), posun(val(0.24, 0.14, c2, 12), x, y + 0.65, -5.9)); };
+  for (const y of [3.3, 4.75]) pol.push(posun(barva(new THREE.BoxGeometry(3.7, 0.16, 0.8), '#8f4f2a'), -6.2, y, -5.9)); [['#e2462f', '#3f9a3a'], ['#ffcf24', '#e5484d'], ['#86b04a', '#fff0d2'], ['#f6dcae', '#2f86e0'], ['#4a4a63', '#ffc93c']].forEach((q, i) => sklo(-7.6 + i * 0.7, 3.38, ...q)); [['#d9614f', '#fff0d2'], ['#fdf6e6', '#3f9a3a'], ['#b065b8', '#ffc93c']].forEach((q, i) => sklo(-7.5 + i * 0.7, 4.83, ...q));
+  for (let i = 0; i < 4; i++) pol.push(posun(barva(new THREE.CylinderGeometry(0.5 - i * 0.03, 0.5 - i * 0.03, 0.06, 18), i % 2 ? '#fff' : '#ffe0b8'), -5.1, 4.88 + i * 0.07, -5.85));
+  // salámy a česnek na šňůře
+  for (const [x, y, k] of [[-3.55, 5.3, 0], [-3.0, 5.1, 1], [3.15, 5.25, 1], [3.7, 5.05, 0]]) { pol.push(posun(val(0.03, 1.5, '#fff0d2', 5), x, y + 1, -5.7)); if (k) for (let i = 0; i < 4; i++) pol.push(posun(koule(0.2, '#fff8ea', 8), x + (i % 2 ? 0.13 : -0.13), y - i * 0.24, -5.65)); else pol.push(posun(barva(new THREE.CapsuleGeometry(0.19, 1, 4, 10), '#a9362c'), x, y - 0.35, -5.65, 0, 0, 0.06), posun(val(0.2, 0.06, '#fff0d2', 10), x, y - 0.1, -5.65), posun(val(0.2, 0.06, '#fff0d2', 10), x, y - 0.6, -5.65)); }
+  sc.add(mesh(slit(pol), vc));
+  const svetla = []; for (const x of [-3.4, 0, 3.4]) { svetla.push(posun(val(0.03, 4, '#4a2c1e', 5), x, 9.2, 0.4), posun(barva(new THREE.ConeGeometry(0.85, 0.7, 18, 1, true), '#2b7a5b'), x, 7.1, 0.4)); } const lam = mesh(slit(svetla), mat({ vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0, 0); sc.add(lam);
+  // ---------- stůl ----------
+  const letokruhy = tex(512, 512, (c) => { c.fillStyle = '#c98a4f'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) { c.fillStyle = ['#d19556', '#c58549', '#cf9052', '#bf7f44'][i % 4]; c.fillRect(0, i * 64, 512, 62); c.strokeStyle = 'rgba(110,60,25,.35)'; c.lineWidth = 2; for (let j = 0; j < 3; j++) { c.beginPath(); const y = i * 64 + 14 + j * 18; c.moveTo(0, y); c.bezierCurveTo(170, y + rr(-9, 9), 340, y + rr(-9, 9), 512, y); c.stroke(); } } });
+  const stul = new THREE.Group(); stul.add(mesh(new THREE.CylinderGeometry(3.55, 3.5, 0.26, 48), [mat({ color: '#a8683a' }), mat({ map: letokruhy }), mat({ color: '#a8683a' })], STUL.x, 1.4, STUL.z), mesh(new THREE.CylinderGeometry(0.55, 1.2, 1.3, 16), mat({ color: '#8f4f2a' }), STUL.x, 0.65, STUL.z)); sc.add(stul);
+  const prk = mesh(new THREE.CylinderGeometry(2.42, 2.42, 0.1, 44), mat({ color: '#e8bd82' }), STUL.x, 1.58, STUL.z); stul.add(prk);
+  // ---------- pizza ----------
+  const pizza = new THREE.Group(), pmat = mat({ vertexColors: true }), obsah = new THREE.Group(), pada = []; pizza.add(obsah); const DOMA = V(STUL.x, 1.64, STUL.z); pizza.position.copy(DOMA); sc.add(pizza); const gT = M.testo(), gO = M.omacka();
+  const polozky = {};
+  function poloz(k, idx, n, hned) { if (polozky[idx]) return; const g = k === 'testo' ? gT : k === 'omacka' ? gO : M.posyp(k, idx, n), o = mesh(g, pmat, 0, 0, 0, k === 'testo' ? 3 : k === 'omacka' ? 2 : 3); o.userData = { k, vl: k !== 'testo' && k !== 'omacka' }; polozky[idx] = o; obsah.add(o); if (!hned) { o.position.y = 3.4; o.scale.setScalar(0.5); pada.push({ o, t: 0 }); } stiny(); }
+  function smrad(k, i) { const o = mesh(M.smrad(k, i), pmat); o.userData = { vl: true, fuj: true }; polozky['f' + i] = o; obsah.add(o); }
+  function cisti() { for (const k of Object.keys(polozky)) { const o = polozky[k]; obsah.remove(o); if (o.userData.vl) o.geometry.dispose(); delete polozky[k]; } pada.length = 0; pmat.color.set('#fff'); stiny(); }
+  let stinT = 3; const stiny = () => { stinT = Math.max(stinT, 40); };
+  // ---------- kuchaři ----------
+  const figTex = {}; const FR = { klid: {}, krokL: { gait: -1 }, krokP: { gait: 1 }, radost: { radost: true }, smutny: { smutny: true } };
+  const figura = (av, seat, f) => { const key = [av, seat, f].join(); if (!figTex[key]) figTex[key] = tex(256, 256, (c) => { c.scale(256 / 230, 256 / 230); c.translate(115, 222); kresli(c, av, seat, FR[f]); }); return figTex[key]; };
+  const stinTex = tex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(60,15,10,.5)'); g.addColorStop(1, 'rgba(60,15,10,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+  const planeF = new THREE.PlaneGeometry(4.5, 4.5); planeF.translate(0, 2.17, 0); const kuch = [null, null, null, null];
+  const spag = slit([0, 1, 2].map((i) => posun(M.torus(0.78 - i * 0.05, 0.075, i % 2 ? '#ffd869' : '#f2b93a', (a) => 1 + 0.07 * Math.sin(a * 5 + i), 26), 0, 0.75 + i * 0.3, 0, 0.14 * (i - 1), i, 0.1 * (1 - i))));
+  function posad(i, av) {
+    if (kuch[i] && kuch[i].av === av) return; if (kuch[i]) { sc.remove(kuch[i].g); kuch[i].m.dispose(); kuch[i] = null; } if (!av) return;
+    const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ map: figura(av, i, 'klid'), transparent: true, alphaTest: 0.08 }), o = new THREE.Mesh(planeF, m), st = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: stinTex, transparent: true, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.y = 0.02;
+    const sp = new THREE.Mesh(spag, vc), ku = new THREE.Mesh(new THREE.SphereGeometry(1.35, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ gradientMap: M.grad(), color: '#cfe6f7', transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide })), kn = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), mat({ color: '#ffc93c' })); kn.position.y = 1.4; ku.scale.set(1, 2.75, 0.75); kn.scale.set(1, 0.36, 1.3); ku.add(kn); sp.visible = ku.visible = false;
+    g.add(st, o, sp, ku); g.position.copy(mista(faze)[i]); sc.add(g); kuch[i] = { av, g, o, m, sp, ku, st, kl: 'klid', nal: null, nalT: 0, skok: 0, f: i * 1.7, cil: mista(faze)[i].clone(), ruch: 0 };
+    for (const f of Object.keys(FR)) figura(av, i, f);
+  }
+  const nalada = (i, n, ms = 1500) => { const k = kuch[i]; if (k) { k.nal = n; k.nalT = ms; if (n === 'radost') k.skok = 1; } };
+  // ---------- zákazník ----------
+  const zm = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 }), zak = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 3.1), zm); zak.position.set(OKNO.x, 2.25, -5.95); zak.visible = false; sc.add(zak); let zk = null, zy = 0, zc = 0; const zTex = {};
+  const zakaznik = (k, n) => { if (!k) { zc = 0; return; } const key = k + n; if (!zTex[key]) zTex[key] = tex(256, 256, (c) => { c.scale(1.28, 1.28); c.translate(100, 200); kresliZakaznika(c, k, n); }); zm.map = zTex[key]; zm.needsUpdate = true; if (zk !== k) zy = 0; zk = k; zc = 1; zak.visible = true; };
+  // ---------- létající obrázky a jiskry ----------
+  const ikTex = {}, ikona = (k) => { if (!ikTex[k]) { const c = canvas(128, 128), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 4, 4, 120, 120); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((FOOD[k] || ICO[k]).replace('<svg ', '<svg width="120" height="120" ')); ikTex[k] = t; } return ikTex[k]; };
+  const lety = []; const hlava = (i) => { const k = kuch[i]; return k ? k.g.position.clone().add(V(0, 2.3, 0.35)) : V(0, 3, 0); };
+  function let_(odkud, kam, k, o = {}) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ikona(k), transparent: true, depthTest: false })); s.scale.setScalar(0.01); s.renderOrder = 20; sc.add(s); lety.push({ s, a: odkud, b: kam, t: -(o.cekej || 0), d: o.d || 850, v: o.v === undefined ? 1.7 : o.v, r: o.r === undefined ? rr(-5, 5) : o.r, z: o.z || 1.15, po: o.po }); }
+  const N = 220, jis = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), N), J = []; jis.frustumCulled = false; jis.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const d0 = new THREE.Object3D(); d0.scale.setScalar(0); d0.updateMatrix(); for (let i = 0; i < N; i++) { jis.setMatrixAt(i, d0.matrix); jis.setColorAt(i, new THREE.Color('#fff')); J.push({ z: 0 }); } sc.add(jis); let ji = 0;
+  function jiskry(p, n, cols, o = {}) { for (let i = 0; i < n; i++) { const q = J[ji]; q.p = p.clone().add(V(rr(-1, 1), rr(-0.2, 0.2), rr(-1, 1)).multiplyScalar(o.sir || 0.3)); q.v = V(rr(-1, 1) * (o.s || 2.4), rr(0.4, 1) * (o.h || 4), rr(-1, 1) * (o.s || 2.4) * 0.6); q.r = V(rr(0, 6), rr(0, 6), rr(0, 6)); q.z = q.z0 = o.z || rr(0.7, 1.3); q.g = o.g === undefined ? 9 : o.g; jis.setColorAt(ji, new THREE.Color(cols[i % cols.length])); ji = (ji + 1) % N; } if (jis.instanceColor) jis.instanceColor.needsUpdate = true; }
+  const kour = Array.from({ length: 14 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; sc.add(s); return { s, t: 9 }; }); let ki = 0; const kourT = tex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.6, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+  const pufni = (p, col, n = 3, z = 1) => { for (let i = 0; i < n; i++) { const k = kour[ki = (ki + 1) % kour.length]; k.s.material.map = kourT; k.s.material.color.set(col); k.s.position.copy(p).add(V(rr(-0.5, 0.5), rr(-0.2, 0.3), rr(-0.1, 0.3))); k.s.visible = true; k.t = -i * 0.12; k.z = z * rr(0.8, 1.3); } };
+  // ---------- stupně vítězů ----------
+  const stup = new THREE.Group(); ['#ffc93c', '#cfd8e6', '#dd9a5b', '#f59aa5'].forEach((c, i) => { const h = STUPNE[i][1], k = mesh(new THREE.BoxGeometry(2.3, h, 2), mat({ color: c }), STUPNE[i][0], h / 2, 0.5); const t = tex(128, 128, (x) => { x.fillStyle = '#4a2018'; x.font = '900 84px Grandstander, sans-serif'; x.textAlign = 'center'; x.fillText(i + 1, 64, 96); }), z = Math.min(0.95, h * 0.9), cis = new THREE.Mesh(new THREE.PlaneGeometry(z, z), new THREE.MeshBasicMaterial({ map: t, transparent: true })); cis.position.set(0, 0, 1.01); k.add(cis); stup.add(k); }); stup.visible = false; sc.add(stup);
+
+  // ---------- režie ----------
+  let faze = 'lobby', fT = 0, kam = KAMERY.lobby, pos = KAMERY.lobby[0].clone(), cil = KAMERY.lobby[1].clone(), cas = 0, zhar = 0.5, pekla = 0, peceni = null;
+  const mista = (ph) => (ph === 'bake' || ph === 'order' ? UPECE : ph === 'lobby' ? VLOBBY : MISTA);
+  function nastavFazi(ph, x = {}) {
+    faze = ph; fT = x.uplynulo || 0; const ko = ph === 'end'; stup.visible = ko; stul.visible = pizza.visible = !ko; kam = { lobby: KAMERY.lobby, order: KAMERY.okno, bake: KAMERY.pec, end: KAMERY.konec }[ph] || KAMERY.stul; peceni = null;
+    for (let i = 0; i < 4; i++) if (kuch[i]) { const k = kuch[i]; k.cil.copy(mista(ph)[i]); k.sp.visible = k.ku.visible = false; if (ko && x.poradi) { const m = x.poradi.indexOf(i); if (m >= 0) k.cil.set(STUPNE[m][0], STUPNE[m][1], 0.5); k.nal = m < 3 ? 'radost' : null; k.nalT = 1e9; } else { k.nal = null; k.nalT = 0; } }
+    if (ph === 'order') { cisti(); pizza.position.copy(DOMA); pizza.rotation.set(0, 0, 0); pizza.scale.setScalar(1); } if (ph === 'cook') zakaznik(null); if (ph === 'bake') peceni = { smrad: x.smrad || [], st: x.st, cu: x.cu, hoto: false, ven: false }; if (ph !== 'bake' && ph !== 'score') pmat.color.set('#fff'); stiny();
+  }
+  function rozmer(w, h, k) { gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); cam.aspect = w / h; cam.fov = w / h < 1.6 ? 37 * (1.6 / (w / h)) ** 0.8 : 37; cam.updateProjectionMatrix(); }
+  const tmp = V(0, 0, 0);
+  function kresliSnimek(dt) {
+    dt = Math.min(dt, 80); cas += dt; fT += dt; const s = dt / 1000, T = cas / 1000;
+    const k1 = 1 - Math.exp(-s * (faze === 'bake' || faze === 'order' ? 2.6 : 2.2)); pos.lerp(kam[0], k1); cil.lerp(kam[1], k1); cam.position.set(pos.x + Math.sin(T * 0.25) * 0.22, pos.y + Math.sin(T * 0.33) * 0.1, pos.z); cam.lookAt(cil);
+    zhar += ((peceni && fT > 1400 && fT < 6200 ? 1 : 0.42) - zhar) * Math.min(1, s * 3); ohen.uniforms.t.value = T; ohen.uniforms.s.value = zhar; zar.intensity = (15 + zhar * 9) * (0.9 + 0.1 * Math.sin(T * 11) + 0.06 * Math.sin(T * 23));
+    for (let i = pada.length - 1; i >= 0; i--) { const q = pada[i]; q.t += dt / 430; const u = q.t; if (u >= 1) { q.o.position.y = 0; q.o.scale.setScalar(1); pada.splice(i, 1); stiny(); } else { q.o.position.y = 3.4 * (1 - u * u); q.o.scale.setScalar(0.5 + 0.5 * u); } }
+    // pečení: pizza do pece, chvíli žár, pak k zákazníkovi
+    if (peceni) {
+      const a = DOMA, b = PEC, c = V(OKNO.x - 0.1, 2.5, -4.95), z = peceni;
+      if (fT < 1500) { const u = ease(fT / 1500); pizza.position.set(lerp(a.x, b.x, u), lerp(a.y, b.y, u) + Math.sin(u * Math.PI) * 1.3, lerp(a.z, b.z, u)); pizza.scale.setScalar(lerp(1, 0.5, u)); }
+      else if (fT < 5900) { if (!z.hoto) { z.hoto = true; z.smrad.forEach((k, i) => smrad(k, i)); } const u = (fT - 1500) / 4400; pizza.position.set(Math.sin(T * 30) * 0.02, b.y, b.z); pmat.color.setRGB(1, lerp(1, 0.86, u), lerp(1, 0.62, u)); if (Math.random() < s * 3) pufni(V(rr(-0.7, 0.7), 3.3, -3.2), '#fff3e0', 1, 0.9); }
+      else { if (!z.ven) { z.ven = true; kam = KAMERY.okno; } const u = ease((fT - 5900) / 1400); pizza.position.set(lerp(b.x, c.x, u), lerp(b.y, c.y, u) + Math.sin(u * Math.PI) * 1.2, lerp(b.z, c.z, u)); pizza.scale.setScalar(lerp(0.5, 0.43, u)); pizza.rotation.set(u * 0.72, u * 6.28, 0); if (Math.random() < s * 1.6) pufni(c.clone().add(V(0, 0.5, 0.2)), '#ffffff', 1, 0.7); }
+      stiny();
+    } else if (faze === 'cook') { pizza.rotation.y = Math.sin(T * 0.2) * 0.16; } else if (faze === 'score' || faze === 'mini') { pizza.rotation.set(0, 0, 0); pizza.scale.setScalar(1); pizza.position.copy(DOMA); }
+    // kuchaři
+    for (let i = 0; i < 4; i++) {
+      const k = kuch[i]; if (!k) continue; const d = tmp.copy(k.cil).sub(k.g.position), jde = d.length() > 0.06; if (jde) k.g.position.add(d.multiplyScalar(Math.min(1, s * 4)));
+      if (k.nalT > 0) k.nalT -= dt; else k.nal = null; k.ruch = Math.max(0, k.ruch - dt); if (k.skok > 0) k.skok = Math.max(0, k.skok - s * 1.9);
+      const hraje = faze === 'mini', chuze = jde || hraje || k.ruch > 0, f = k.sp.visible ? 'smutny' : k.nal || (chuze ? (Math.sin(T * 11 + k.f) > 0 ? 'krokL' : 'krokP') : 'klid'); if (k.kl !== f) { k.kl = f; k.m.map = figura(k.av, i, f); k.m.needsUpdate = true; }
+      const tanec = k.nalT > 1e6; const y = k.skok > 0 ? Math.abs(Math.sin(k.skok * Math.PI * 2)) * 0.55 : tanec ? Math.abs(Math.sin(T * 4 + k.f)) * 0.28 : 0; k.o.position.y = y; const dy = 1 + Math.sin(T * 2.4 + k.f) * 0.012; k.o.scale.set(2 - dy, dy, 1); k.o.rotation.z = k.sp.visible ? Math.sin(T * 9) * 0.07 : chuze ? Math.sin(T * 11 + k.f) * 0.03 : Math.sin(T * 1.3 + k.f) * 0.014; k.o.rotation.y = Math.atan2(cam.position.x - k.g.position.x, cam.position.z - k.g.position.z) * 0.55;
+      if (k.sp.visible) { k.sp.rotation.y = T * 1.6; k.sp.position.y = Math.sin(T * 9) * 0.05; } if (k.ku.visible) { k.ku.rotation.y = T * 0.5; k.ku.material.opacity = 0.32 + 0.08 * Math.sin(T * 4); }
+    }
+    zy += (zc - zy) * Math.min(1, s * 4); if (zak.visible) { zak.position.y = 2.25 + 1.55 * zy - 0.03 + Math.sin(T * 3) * 0.035; zak.scale.setScalar(0.25 + 0.75 * zy); if (zy < 0.02 && !zc) zak.visible = false; }
+    for (let i = lety.length - 1; i >= 0; i--) { const l = lety[i]; l.t += dt; if (l.t < 0) continue; const u = Math.min(1, l.t / l.d), e = ease(u); l.s.position.lerpVectors(l.a, l.b, e); l.s.position.y += Math.sin(u * Math.PI) * l.v; l.s.scale.setScalar(l.z * (0.55 + 0.6 * Math.sin(Math.min(1, u * 1.1) * Math.PI * 0.8))); l.s.material.rotation = l.r * (1 - e); if (u >= 1) { sc.remove(l.s); l.s.material.dispose(); lety.splice(i, 1); if (l.po) l.po(); } }
+    let zmena = false; for (let i = 0; i < N; i++) { const q = J[i]; if (q.z <= 0) continue; zmena = true; q.z -= s * 0.75; q.v.y -= q.g * s; q.p.addScaledVector(q.v, s); q.r.x += s * 7; q.r.y += s * 5; d0.position.copy(q.p); d0.rotation.set(q.r.x, q.r.y, q.r.z); d0.scale.setScalar(Math.max(0, Math.min(1, q.z * 2.2))); d0.updateMatrix(); jis.setMatrixAt(i, d0.matrix); } if (zmena) jis.instanceMatrix.needsUpdate = true;
+    for (const k of kour) { if (!k.s.visible) continue; k.t += s; if (k.t < 0) { k.s.material.opacity = 0; continue; } const u = k.t / 1.5; if (u >= 1) { k.s.visible = false; continue; } k.s.position.y += s * 0.9; k.s.scale.setScalar(k.z * (0.5 + u * 1.3)); k.s.material.opacity = 0.75 * Math.min(1, u * 6) * (1 - u); }
+    if (stinT > 0) { stinT--; if (stinT % 2 === 0) gl.shadowMap.needsUpdate = true; } gl.render(sc, cam);
+  }
+  const promitni = (i, y = 0, z = 0) => { const k = kuch[i]; tmp.copy(k ? k.g.position : mista(faze)[i]); tmp.y += y; tmp.z += z; tmp.project(cam); return [(tmp.x + 1) / 2, (1 - tmp.y) / 2]; };
+  return { gl, posad, poloz, cisti, nalada, zakaznik, nastavFazi, rozmer, kresli: kresliSnimek, promitni, jiskry, pufni, barvy: BARVY,
+    poslat: (a, b, k, o) => { kuch[a] && (kuch[a].ruch = 500); let_(hlava(a), hlava(b), k, o); }, zvenku: (b, k, o) => let_(V(hlava(b).x * 1.5, 6.5, 2), hlava(b), k, { v: 0, ...o }), naPizzu: (a, k, po) => { kuch[a] && (kuch[a].ruch = 400); let_(a >= 0 ? hlava(a) : V(rr(-3, 3), 6, 3), V(STUL.x, 2.6, STUL.z), k, { d: 620, v: 1.3, po }); }, pryc: (a, k) => let_(hlava(a), V(hlava(a).x * 1.35, 0.2, 4), k, { d: 700, v: 1.4, z: 0.8 }),
+    spagety: (i, v) => { if (kuch[i]) kuch[i].sp.visible = v; }, poklice: (i, v) => { if (kuch[i]) kuch[i].ku.visible = v; }, uHlavy: (i) => hlava(i), stredPizzy: () => pizza.position.clone().add(V(0, 0.5, 0)), OKNO, polozky, stav: () => ({ faze, fT }) };
+}

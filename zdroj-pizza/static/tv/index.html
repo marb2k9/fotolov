@@ -1,0 +1,8 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pizza Panic!</title><style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;background:#7a2f22;color:#fff6e3;font:900 5vw/1.2 system-ui,sans-serif;text-align:center}a{color:#ffd964}</style></head><body><p id="t">Hledám nejnovější verzi…</p><script>
+// Spouštěč pro televizi. Sám se nemění, takže nevadí, že si ho prohlížeč uloží.
+(function () {
+  var done = false, go = function (v) { if (done) return; done = true; location.replace('../?tv&v=' + (v ? encodeURIComponent(v) : 'x' + Date.now())); };
+  setTimeout(function () { go(''); }, 6000);
+  fetch('../verze.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { go(j.v); }).catch(function () { go(''); });
+})();
+</script></body></html>

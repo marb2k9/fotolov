@@ -1,0 +1,11 @@
+import { build } from 'esbuild'; import { readFileSync as r, writeFileSync as w, mkdirSync, cpSync } from 'fs';
+const b64 = (f) => r('node_modules/@fontsource/' + f).toString('base64');
+const face = (fam, wt, f, range) => `@font-face{font-family:${fam};font-weight:${wt};font-display:swap;src:url(data:font/woff2;base64,${b64(f)}) format("woff2");unicode-range:${range}}`;
+const LAT = 'U+0000-00FF,U+2013-2014,U+2018-201E,U+2026,U+2212', EXT = 'U+0100-017F';
+let fonts = ''; for (const [fam, dir, wt] of [['Grandstander', 'grandstander', 900], ['Nunito', 'nunito', 700], ['Nunito', 'nunito', 900]]) fonts += face(fam, wt, `${dir}/files/${dir}-latin-${wt}-normal.woff2`, LAT) + face(fam, wt, `${dir}/files/${dir}-latin-ext-${wt}-normal.woff2`, EXT);
+const js = (await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'chrome74', write: false, charset: 'utf8', loader: { '.mp3': 'base64' } })).outputFiles[0].text;
+const css = (await build({ entryPoints: ['src/style.css'], minify: true, write: false, target: 'chrome74' })).outputFiles[0].text;
+mkdirSync('dist', { recursive: true });
+const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#eab765"/><circle cx="24" cy="24" r="16.5" fill="#ffd873"/><g fill="#d0392d"><circle cx="18" cy="18" r="4.5"/><circle cx="31" cy="20" r="4.5"/><circle cx="23" cy="31" r="4.5"/></g></svg>')}">`;
+w('dist/index.html', `<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a92a2c"><meta name="robots" content="noindex"><title>Pizza Panic!</title>${icon}<style>${fonts}${css}</style></head><body><div id="app"></div><script>${js.replace(/<\/script/g, '<\\/script')}</script></body></html>`);
+const ver = r('src/shared/version.js', 'utf8').match(/VERSION = '([^']+)'/)[1]; w('dist/verze.json', JSON.stringify({ v: ver }) + '\n'); cpSync('static', 'dist', { recursive: true }); cpSync('assets/menu.mp3', 'dist/menu.mp3'); console.log('verze', ver, 'dist/index.html', Math.round(r('dist/index.html').length / 1024), 'kB');
