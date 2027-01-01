@@ -4,19 +4,27 @@ const norm = (b, peak = 0.9) => { let m = 0; for (const v of b) m = Math.max(m, 
 const lp = (b, f, sr) => { const a = 1 - Math.exp(-2 * Math.PI * f / sr); let y = 0; for (let i = 0; i < b.length; i++) { y += a * (b[i] - y); b[i] = y; } return b; };
 const hp = (b, f, sr) => { const a = 1 - Math.exp(-2 * Math.PI * f / sr); let y = 0; for (let i = 0; i < b.length; i++) { y += a * (b[i] - y); b[i] -= y; } return b; };
 const fade = (b, sr, ms = 6) => { const n = Math.min(b.length >> 1, Math.round(sr * ms / 1000)); for (let i = 0; i < n; i++) { b[i] *= i / n; b[b.length - 1 - i] *= i / n; } return b; };
-// krok po písku a drobném štěrku: tupý dopad paty, pak křupání desítek zrnek
+// krok v podmáčené lesní hlíně: měkké dosednutí, pak tiché mlasknutí, když se bota odlepí
 export function step(sr) {
-  const n = Math.round(sr * 0.26), out = new Float32Array(n), grit = new Float32Array(n), sand = new Float32Array(n);
-  const grains = Math.round(rr(55, 85));
-  for (let g = 0; g < grains; g++) {
-    const t = R() < 0.62 ? 0.012 + Math.abs(rr(-1, 1) * rr(0, 1)) * 0.07 : 0.085 + R() * 0.11, at = Math.round(t * sr), amp = R() ** 2.2 * (t > 0.085 ? 0.6 : 1), dec = rr(0.0006, 0.0034) * sr, f = rr(1700, 5200) / sr * 2 * Math.PI, ph = R() * 6;
-    for (let i = 0; i < dec * 6 && at + i < n; i++) grit[at + i] += amp * Math.exp(-i / dec) * (Math.sin(ph + f * i) * 0.45 + (R() * 2 - 1) * 0.75);
+  const n = Math.round(sr * 0.3), b = new Float32Array(n), soft = new Float32Array(n), wet = new Float32Array(n), f0 = rr(84, 102), at = rr(0.115, 0.145), k = rr(0.85, 1.2); let p = 0, q = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr; p += 2 * Math.PI * f0 * (1 + 0.5 * Math.exp(-t / 0.02)) / sr; b[i] = Math.sin(p) * Math.min(1, t / 0.007) * Math.exp(-t / 0.05) * 0.95;
+    soft[i] = (R() * 2 - 1) * Math.min(1, t / 0.014) * Math.exp(-t / 0.045);
+    const u = (t - at) / 0.085; if (u > 0 && u < 1) { q += 2 * Math.PI * (210 + 330 * u * k) / sr; wet[i] = Math.sin(q) * Math.sin(Math.PI * u) ** 1.6 * (0.55 + 0.45 * Math.sin(2 * Math.PI * 62 * t)) + (R() * 2 - 1) * 0.5 * Math.sin(Math.PI * u) ** 2; }
   }
-  for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.008) * Math.exp(-t / 0.055) + 0.55 * Math.exp(-(((t - 0.12) / 0.032) ** 2)); sand[i] = (R() * 2 - 1) * e; }
-  lp(hp(sand, 900, sr), 4200, sr); hp(grit, 700, sr);
-  const f0 = rr(78, 98); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += 2 * Math.PI * (f0 * (1 + 0.7 * Math.exp(-t / 0.012))) / sr; out[i] = Math.sin(p) * Math.exp(-t / 0.026) * 0.75 + sand[i] * 1.15 + grit[i] * 0.62; }
-  return fade(norm(lp(out, 7200, sr), 0.85), sr, 3);
+  lp(lp(soft, 520, sr), 700, sr); lp(lp(wet, 800, sr), 1100, sr); for (let i = 0; i < n; i++) b[i] = b[i] * 0.55 + soft[i] * 4.2 + wet[i] * 0.75;
+  return fade(norm(lp(b, 1300, sr), 0.8), sr, 5);
 }
+// čvachtnutí do bobku
+export function squelch(sr) { const n = Math.round(sr * 0.42), b = new Float32Array(n); let q = 0; for (let i = 0; i < n; i++) { const t = i / sr, u = t / 0.42; q += 2 * Math.PI * (150 + 420 * Math.sin(Math.PI * u) ** 2 + 60 * Math.sin(t * 190)) / sr; b[i] = (Math.sin(q) * 0.7 + (R() * 2 - 1) * 0.9) * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.8 * (0.45 + 0.55 * Math.abs(Math.sin(t * 2 * Math.PI * 13))); } return fade(norm(lp(lp(b, 950, sr), 1500, sr), 0.85), sr, 8); }
+// skok přes překážku: krátké zafučení a pružné zvednutí
+export function hop(sr) { const n = Math.round(sr * 0.26), b = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, u = t / 0.26; p += 2 * Math.PI * (240 + 380 * u) / sr; b[i] = Math.sin(p) * Math.sin(Math.PI * u) * 0.7 + (R() * 2 - 1) * 0.22 * Math.sin(Math.PI * u) ** 2; } return fade(norm(lp(b, 1900, sr), 0.6), sr, 8); }
+// tlumený tón odpočtu
+export function beep(sr, last) { const len = last ? 0.5 : 0.2, n = Math.round(sr * len), b = new Float32Array(n), f = last ? 392 : 523; let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += 2 * Math.PI * f / sr; b[i] = (Math.sin(p) + 0.22 * Math.sin(2 * p) * Math.exp(-t / 0.05)) * Math.min(1, t / 0.006) * Math.exp(-t / (len * 0.34)); } return fade(norm(b, 0.55), sr, 6); }
+// haf haf
+export function bark(sr) { const n = Math.round(sr * 0.52), b = new Float32Array(n); for (const [at, g] of [[0, 1], [0.27, 0.85]]) { let p = 0, y = 0, z = 0; const m = Math.round(0.17 * sr), o = Math.round(at * sr); for (let i = 0; i < m; i++) { const u = i / m, f = 330 + 330 * Math.sin(Math.PI * Math.min(1, u * 1.5)) - 90 * u; p += f / sr; p -= Math.floor(p); const src = Math.exp(-p * 6) - 0.16 + (R() * 2 - 1) * 0.16, r = Math.exp(-Math.PI * 240 / sr), c1 = 2 * r * Math.cos(2 * Math.PI * (700 + 500 * Math.sin(Math.PI * u)) / sr), v = (1 - r) * src + c1 * y - r * r * z; z = y; y = v; b[o + i] += (v + src * 0.12) * Math.min(1, u / 0.06) * (1 - u) ** 0.7 * g; } } return fade(norm(lp(b, 4200, sr), 0.8), sr, 5); }
+// zajíček chroupe mrkev
+export function crunch(sr) { const n = Math.round(sr * 0.62), b = new Float32Array(n); for (const at of [0, 0.2, 0.4]) for (let g = 0; g < 16; g++) { const o = Math.round((at + R() * 0.085) * sr), d = rr(0.001, 0.005) * sr, a = rr(0.3, 1); for (let i = 0; i < d * 6 && o + i < n; i++) b[o + i] += a * Math.exp(-i / d) * (R() * 2 - 1); } return fade(norm(lp(hp(b, 350, sr), 3000, sr), 0.6), sr, 4); }
 // jedno prasknutí dřeva
 export function crackle(sr, big) {
   const n = Math.round(sr * (big ? 0.16 : 0.05)), b = new Float32Array(n), hits = big ? 4 : 1 + Math.floor(R() * 2);

@@ -1,6 +1,8 @@
 import { PEOPLE, drawPerson } from './people.js';
-import { drawMarbi, drawMia, drawSnot, drawPoop, drawPuff } from './friends.js';
+import { drawMarbi, drawMia, drawDog, drawBunny, drawSnot, drawPoop, drawPuff } from './friends.js';
 export { PEOPLE, drawMia, drawSnot, drawPoop, drawPuff };
+export const HELPERS = { mia: { n: 'Mia', v: 'přinesla', s: 'mnau', o: 'Mňau!' }, pes: { n: 'Pejsek', v: 'přinesl', s: 'haf', o: 'Haf!' }, zajicek: { n: 'Zajíček', v: 'přinesl', s: 'chroup', o: 'Chroup!' }, sova: { n: 'Sova', v: 'přinesla', s: 'hu', o: 'Hú!' } };
+export function drawHelper(c, kind, team, t, load) { if (kind === 'sova') drawAnimal(c, 'sova', team === TEAM[1] ? 1 : 0); else ({ mia: drawMia, pes: drawDog, zajicek: drawBunny }[kind] || drawMia)(c, team, t, load); }
 // Všechny obrázky jsou kreslené kódem: les, ohně, zvířátka i Hejkal.
 export const TEAM = [{ n: 'Modří', g: 'Modré', d: 'Modrým', k: 'k Modrým', c: '#2f86e0', l: '#7cc0ff', dk: '#1a4f8f' }, { n: 'Červení', g: 'Červené', d: 'Červeným', k: 'k Červeným', c: '#e0474c', l: '#ff9a8f', dk: '#8f2429' }];
 export const KINDS = { liska: 'Liška', medved: 'Medvěd', sova: 'Sova', zajic: 'Zajíc', jezek: 'Ježek', jezevec: 'Jezevec' };
@@ -13,7 +15,7 @@ const shade = (c, draw) => { c.save(); c.clip(); draw(); c.restore(); };
 
 // ---------- zvířátka ----------
 export const isFigure = (k) => Object.prototype.hasOwnProperty.call(KINDS, k) || Object.prototype.hasOwnProperty.call(PEOPLE, k);
-export function drawFigure(c, kind, team, scared, o = {}) { const t = TEAM[team] || TEAM[0]; if (kind === 'marbi') drawMarbi(c, t, scared, o); else if (kind === 'mia') drawMia(c, null, 0); else if (PEOPLE[kind]) drawPerson(c, kind, t, scared, o); else drawAnimal(c, kind, team, scared, o); }
+export function drawFigure(c, kind, team, scared, o = {}) { const t = TEAM[team] || TEAM[0]; if (kind === 'marbi') drawMarbi(c, t, scared, o); else if (HELPERS[kind] && kind !== 'sova') drawHelper(c, kind, null, 0); else if (PEOPLE[kind]) drawPerson(c, kind, t, scared, o); else drawAnimal(c, kind, team, scared, o); }
 export function drawAnimal(c, kind, team, scared, o = {}) { // střed dole v (0,0), výška cca 110
   const col = { liska: ['#e9782c', '#fff1dc', '#b9531a'], medved: ['#8f5d3b', '#e2b98d', '#6b4128'], sova: ['#9a7350', '#f3dfbb', '#6e4d33'], zajic: ['#c2ab92', '#fbeee0', '#98816a'], jezek: ['#e9cda2', '#fbe9cb', '#5f4534'], jezevec: ['#727a86', '#f5f5f2', '#2b2d33'] }[kind];
   const [base, light, dark] = col, t = TEAM[team] || TEAM[0];
@@ -49,7 +51,7 @@ export function drawAnimal(c, kind, team, scared, o = {}) { // střed dole v (0,
   c.beginPath(); c.moveTo(-24, -47); c.quadraticCurveTo(0, -35, 24, -47); c.lineTo(25, -38); c.quadraticCurveTo(0, -25, -25, -38); c.closePath(); c.fillStyle = t.c; c.fill();
   poly(c, [[10, -36], [20, -38], [23, -16], [13, -14]], t.c); poly(c, [[10, -36], [14, -36.6], [17, -14.6], [13, -14]], t.l);
 }
-export function figureURL(kind, team, px = 180, o) { const k = canvas(px, px), c = k.getContext('2d'), m = PEOPLE[kind] || kind === 'marbi' ? 176 : 150; c.scale(px / m, px / m); c.translate(m / 2, m - 7); drawFigure(c, kind, team, false, o); return k.toDataURL(); }
+export function figureURL(kind, team, px = 180, o) { const k = canvas(px, px), c = k.getContext('2d'), m = PEOPLE[kind] || kind === 'marbi' ? 184 : kind === 'zajicek' ? 168 : 150; c.scale(px / m, px / m); c.translate(m / 2, m - 7); drawFigure(c, kind, team, false, o); return k.toDataURL(); }
 
 // ---------- Hejkal ----------
 export function hejkalSprite(k) {
@@ -209,3 +211,12 @@ ICON.play = svg('<path d="M13 7l27 17-27 17z" fill="currentColor"/>');
 ICON.axe = svg('<path d="M21 14l5-3 2 33h-6z" fill="#a46a40"/><path d="M12 8c6-4 14-3 18 1l-1 13c-6-4-12-4-16 0-3-4-4-9-1-14z" fill="#c9d3d8"/><path d="M12 8c-3 5-2 10 1 14l2-3c-2-3-2-7-1-10z" fill="#fff"/>');
 ICON.lupa = svg('<path d="M29 29l14 14" stroke="#7a4a2c" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="20" r="14" fill="#cdeef5" fill-opacity=".75" stroke="#ffd964" stroke-width="5"/><path d="M12 18c1-4 4-6 7-6" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>');
 ICON.cup = svg('<path d="M13 6h22v6h7c0 9-4 14-10 15-2 4-4 5-6 6v5h7v5H15v-5h7v-5c-2-1-4-2-6-6C10 26 6 21 6 12h7z" fill="currentColor"/><path d="M10 15h3c0 3 0 5 1 7-2-1-4-4-4-7zM38 15h-3c0 3 0 5-1 7 2-1 4-4 4-7z" fill="#fff3d6"/>');
+// tvary na přeskakování překážek
+export const SHAPES = { tri: ['Trojúhelník', '#ffc23d'], sq: ['Čtverec', '#4aa8ff'], ci: ['Kruh', '#ff7a8a'], st: ['Hvězda', '#7ddc6a'] };
+const SP = { tri: '<path d="M24 7 43 40H5z"/>', sq: '<path d="M9 9h30v30H9z"/>', ci: '<circle cx="24" cy="24" r="17"/>', st: '<path d="M24 4l6 13 14 2-10 10 2.500 14L24 36 11.500 43 14 29 4 19l14-2z"/>' };
+export const shape = (k) => svg(`<g fill="${SHAPES[k][1]}" stroke="#2b1a12" stroke-width="3.500" stroke-linejoin="round">${SP[k]}</g>`);
+ICON.mute = svg('<path d="M6 18h8l11-9v30l-11-9H6z" fill="currentColor"/><path d="M32 18l11 12M43 18L32 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>');
+ICON.clock = svg('<circle cx="24" cy="25" r="18" fill="#fff3d6" stroke="#2b1a12" stroke-width="4"/><path d="M24 14v12l8 5" fill="none" stroke="#2b1a12" stroke-width="4" stroke-linecap="round"/><path d="M19 3h10" stroke="#2b1a12" stroke-width="5" stroke-linecap="round"/>');
+ICON.sopel = svg('<path d="M12 3h24c2 0 3 3 1 5-3 3-3 8-3 15 0 6 4 9 4 14a8 8 0 0 1-16 0c0-5 3-8 2-14-1-4-3-4-4 0-1 3 1 5 1 8a5 5 0 0 1-10 0c0-4 3-6 3-12 0-6 0-8-3-11-2-2-1-5 1-5z" fill="#8fdb3e" stroke="#4f8f1e" stroke-width="2.500"/><path d="M30 34c0 3 1 5 3 6" stroke="#eaffbf" stroke-width="2.500" fill="none" stroke-linecap="round"/>');
+ICON.star = svg('<path d="M24 3l6.500 14 15 2-11 10.500 3 15L24 37l-13.500 7.500 3-15L2.500 19l15-2z" fill="currentColor"/>');
+ICON.half = svg('<path d="M4 33 25 20l6 6-21 13z" fill="#7a4a2c"/><path d="m4 33 21-13 2.500 2.500L7 36z" fill="#a46a40"/><path d="M30 8l12 32M42 8L30 40" stroke="#e23b3b" stroke-width="5" stroke-linecap="round"/>');

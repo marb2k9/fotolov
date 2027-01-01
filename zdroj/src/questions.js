@@ -1,3 +1,4 @@
+import { ADULT2, SCHOOL2, SMALL2 } from './bank2.js';
 // Otázky: správná odpověď je vždy první, pořadí se zamíchá až na telefonu.
 const A = `Ve kterém roce byla založena Univerzita Karlova?|1348|1306|1378|1415
 Který prvek má chemickou značku W?|Wolfram|Vanad|Zinek|Xenon
@@ -64,8 +65,6 @@ Ve kterém roce lidé poprvé stanuli na Měsíci?|1969|1965|1972|1961
 Kolik srdcí má chobotnice?|3|1|2|8
 Který savec umí aktivně létat?|Netopýr|Poletucha|Vakoveverka|Lemur
 Který jehličnan na zimu opadá?|Modřín|Smrk|Borovice|Jedle
-Kolik procent je jedna osmina?|12,5 %|8 %|15 %|18 %
-Kolik je druhá odmocnina ze 169?|13|12|14|17
 Jak se říká strachu z uzavřených prostor?|Klaustrofobie|Agorafobie|Arachnofobie|Akrofobie
 Co měří barometr?|Tlak vzduchu|Vlhkost vzduchu|Rychlost větru|Množství srážek
 Který kov je při pokojové teplotě kapalný?|Rtuť|Cín|Olovo|Hliník
@@ -392,27 +391,33 @@ const genA = [
   () => { const a = r(12, 19); return { q: `Kolik je ${a}²?`, o: nums(a * a, mix([a * a + 10, a * a - 10, a * a + a, (a + 1) * (a + 1), a * a - 4]).slice(0, 3)) }; },
 ];
 const parse = (txt, f) => txt.split('\n').map((l) => { const [q, ...o] = l.split('|'); return f(q, o); });
-export const BANK = [
-  parse(S, (q, o) => ({ q, hideT: !!HIDE[q], o: o.map(word) })),
-  parse(M, (q, o) => ({ q, o: o.map((t) => ({ t })) })),
-  parse(A, (q, o) => ({ q, o: o.map((t) => ({ t })) })),
-];
-export const GEN = [genS, genM, genA];
-export const SPORTS = parse(SPORT, (q, o) => ({ q, o: o.map((t) => ({ t })) }));
-const SHARE = [0.5, 0.28, 0.15], FOOT = [0, 0.32, 0]; // podíl počítaných otázek
+const hash = (t) => { let h = 7; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const plain = (q, o) => ({ q, o: o.map((t) => ({ t })), h: hash(q + o[0]) }), uniq = (a) => { const s = new Set(); return a.filter((x) => !s.has(x.h) && s.add(x.h)); };
+const PICS = parse(S, (q, o) => ({ q, hideT: !!HIDE[q], o: o.map(word), h: hash(q + o[0]) })), M1 = parse(M, plain), A1 = parse(A, plain), school = parse(SCHOOL2, plain);
+export const SPORTS = parse(SPORT, plain), SMALL = parse(SMALL2, plain);
+export const BANK = [PICS, uniq(M1.concat(school)), uniq(A1.concat(parse(ADULT2, plain)))];
+const EASY4 = school.filter((x) => x.o.every((o) => o.t.length <= 15) && x.q.length <= 52);
+// počítání jen výjimečně: nejmladší barvy, hádanky a písmena, školák občas sčítání, dospělí vůbec
+export const GEN = [[genS[1], genS[2], genS[5], genS[5], genS[6], genS[6], genS[7], genS[8], genS[8]], [genM[2], genM[3], genM[4]], []];
+const MIX = [[['gen', 0.14], ['pics', 0.16], ['small', 0.5], ['easy4', 0.2]], [['gen', 0.05], ['sport', 0.25], ['school', 0.7]], [['adult', 1]]];
+const SRC = { pics: PICS, small: SMALL, easy4: EASY4, sport: SPORTS, school: BANK[1], adult: BANK[2] };
 export const LIMIT = [0, 0, 14]; // vteřiny na odpověď, 0 = bez limitu
-const decks = {};
-function draw(key, bank) {
-  let d = decks[key];
-  if (!d) { try { d = JSON.parse(localStorage.getItem('hejkal-b3-' + key)); } catch (e) { /* bez úložiště */ } }
-  if (!Array.isArray(d) || !d.length || d.some((i) => !bank[i])) d = mix(bank.map((_, i) => i));
-  const i = d.pop(); decks[key] = d;
-  try { localStorage.setItem('hejkal-b3-' + key, JSON.stringify(d)); } catch (e) { /* nevadí */ }
-  return bank[i];
+// paměť viděných otázek: dokud jsou nové, stará se nezopakuje, ani po aktualizaci hry
+const SEEN = 'hejkal-videl'; let seen = null;
+function memory() {
+  if (seen) return seen; try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch (e) { /* bez úložiště */ }
+  if (!Array.isArray(seen)) { seen = []; try { const old = (k) => localStorage.getItem('hejkal-b3-' + k) || localStorage.getItem('hejkal-balicek-' + k); [PICS, M1, A1].forEach((b, i) => { if (old(i)) seen.push(...b.map((x) => x.h)); }); if (old('sport')) seen.push(...SPORTS.map((x) => x.h)); } catch (e) { /* nevadí */ } }
+  return seen;
+}
+function pick(bank, avoid) {
+  const m = memory(), own = new Set(m); let pool = bank.filter((x) => !own.has(x.h) && !(avoid && avoid.has(x.h)));
+  if (!pool.length) { const here = new Set(bank.map((x) => x.h)), mineOld = m.filter((h) => here.has(h)), drop = new Set(mineOld.slice(0, Math.ceil(mineOld.length * 0.6))); seen = m.filter((h) => !drop.has(h)); const rest = new Set(seen); pool = bank.filter((x) => !rest.has(x.h)); if (!pool.length) pool = bank; }
+  const x = any(pool); seen.push(x.h); if (seen.length > 2500) seen = seen.slice(-2000); try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (e) { /* nevadí */ } return x;
 }
 let lastGen = -1;
-export function nextQuestion(lv) {
-  let b; const z = Math.random();
-  if (z < SHARE[lv]) { let g; do g = r(0, GEN[lv].length - 1); while (g === lastGen); lastGen = g; b = GEN[lv][g](); } else b = z < SHARE[lv] + FOOT[lv] ? draw('sport', SPORTS) : draw(lv, BANK[lv]);
-  return { q: b.q, say: b.say || b.q, show: b.show || null, hideT: !!b.hideT, limit: LIMIT[lv], o: mix(b.o.map((x, i) => ({ ...x, ok: i === 0 }))) };
+export function nextQuestion(lv, avoid) {
+  let z = Math.random(), src = MIX[lv][MIX[lv].length - 1][0]; for (const [k, p] of MIX[lv]) { if (z < p) { src = k; break; } z -= p; }
+  let b; if (src === 'gen') { let g; do g = r(0, GEN[lv].length - 1); while (g === lastGen && GEN[lv].length > 1); lastGen = g; b = GEN[lv][g](); } else b = pick(SRC[src], avoid);
+  const o = mix(b.o.map((x, i) => ({ ...x, ok: i === 0 }))), text = o.every((x) => !x.e && !x.c && !x.big);
+  return { q: b.q, h: b.h || '', say: (b.say || b.q) + (text && lv === 0 ? ' ' + o.map((x, i) => 'ABCD'[i] + ': ' + x.t).join('. ') + '.' : ''), show: b.show || null, hideT: !!b.hideT, limit: LIMIT[lv], o };
 }
