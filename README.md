@@ -1,5 +1,7 @@
 # Rodinné hry pro televizi a mobily
 
+`hry/` je stránka s ikonami všech her, na televizi stačí otevřít jen ji. Seznam je v `zdroj-hry/src/hry.json`: nová hra je jeden řádek a obrázek `obr/<id>.jpg`, pak zvýšit `v` a sestavit.
+
 - **Než přijde Hejkal** je v kořenu, zdrojový kód v `zdroj/`.
 - **Pizza Panic!** je ve složce `pizza/`, zdrojový kód v `zdroj-pizza/`.
 - **Bláznivá stavba** je ve složce `stavba/`, zdrojový kód v `zdroj-stavba/`.
