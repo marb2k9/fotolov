@@ -6,8 +6,9 @@ export const YIELD = [[3.4, 3, 4], [3.6, 3.2, 3.9], [4.6, 4, 3.6]];
 export const TRIP = { stop: 900, back: 2, fly: 850 }; // zakopnutí o klacek: stojí, ztratí kroky, doba letu
 // útěk: kolik kroků musí kdo stihnout; hard 0 lehký, 1 střední, 2 těžký; každou noc o kousek víc
 export const isFull = (T, need, saved) => T.fire >= 99.5 && T.food >= need && saved > 0; // oheň, jídlo i aspoň jedno zvířátko dneska
-export const PRD = { day: 5, mini: 3, wait: 2600, smell: 2000 }; // kolikrát a jak často se smí prdět
-export const TAPS = [50, 64, 76];
+export const PRD = { zaklad: 1, navic: 1, wait: 2600, smell: 2000 }; // každý má jeden prd na škození, z kola štěstí může mít navíc
+export const prdu = (mod) => (mod < 0 ? 0 : PRD.zaklad + (mod > 0 ? PRD.navic : 0)); // mod podle kola štěstí: -1 došel plyn, 0 běžně, 1 prd navíc
+export const TAPS = [57, 73, 87];
 // Noc: jeden z týmu utíká, ostatní mu sedí na zádech a házejí po Hejkalovi bobky. S pomocníkem je cíl o kousek dál, každý zásah ho zase zkrátí.
 export const BOBEK = { max: 3, sleva: 0.1, navic: 1.15, stop: 1500, cekej: 1300, pole: [[2200, 0.36], [1750, 0.28], [1400, 0.22]] }; // pole podle věku: [doba přejezdu ms, šířka zaměřovače]
 export const goal = (lv, hard, night, parta = false, zasahy = 0) => Math.round(TAPS[lv] * [0.72, 1, 1.2][hard] * (1 + 0.05 * (Math.min(7, night) - 1)) * (parta ? BOBEK.navic : 1) * (1 - BOBEK.sleva * Math.min(BOBEK.max, zasahy)));
@@ -23,15 +24,17 @@ export const GAMES = ['svetlusky', 'pamet', 'mlyn'];
 // hranice pro 1, 2 a 3 hvězdičky podle úrovně
 export const STARS = { svetlusky: [[5, 9, 13], [7, 12, 17], [9, 15, 21]], pamet: [[1, 2, 3], [1, 2, 4], [1, 3, 4]], mlyn: [[2, 4, 6], [3, 5, 8], [4, 7, 10]] };
 export const stars = (g, lv, n) => STARS[g][lv].filter((x) => n >= x).length;
-export const WHEEL = { casplus: '+5 vteřin', casminus: 'Jim −5 vteřin', pul: 'Jim půl dřeva', sopel: 'Jim sopel', jidlo: 'Košík navíc', dvakrat: 'Dvojité body', srdce: 'Srdíčko', drevo: 'Dřevo navíc', pech: 'Pechvogel' };
+export const WHEEL = { casplus: '+5 vteřin', casminus: 'Jim −5 vteřin', pul: 'Jim půl dřeva', sopel: 'Jim sopel', jidlo: 'Košík navíc', dvakrat: 'Dvojité body', srdce: 'Srdíčko', drevo: 'Dřevo navíc', prdy: 'Prd navíc', bezprdu: 'Žádné prdy', pech: 'Pechvogel' };
+export const SMULA = ['pech', 'bezprdu'];
 export function wheel(st, rnd = Math.random) { // čím víc hvězdiček, tím míň smůly
-  const bad = [4, 3, 2, 1][st], mix = (a) => a.map((x) => [rnd(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]), good = mix(['casplus', 'casminus', 'pul', 'sopel', 'jidlo', 'dvakrat', 'drevo'].concat(st >= 2 ? ['srdce'] : [])).slice(0, 8 - bad), out = Array(8).fill(null);
-  for (let i = 0; i < bad; i++) out[[0, 4, 2, 6][i]] = 'pech'; for (let i = 0; i < 8; i++) if (!out[i]) out[i] = good.pop(); return { seg: out, idx: Math.floor(rnd() * 8) };
+  const bad = [4, 3, 2, 1][st], mix = (a) => a.map((x) => [rnd(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]), good = mix(mix(['casplus', 'casminus', 'pul', 'sopel', 'jidlo', 'dvakrat', 'drevo'].concat(st >= 2 ? ['srdce'] : [])).slice(0, 7 - bad).concat('prdy')), out = Array(8).fill(null);
+  const kde = Math.floor(rnd() * bad); for (let i = 0; i < bad; i++) out[[0, 4, 2, 6][i]] = i === kde ? 'bezprdu' : 'pech'; /* prdy navíc i žádné prdy jsou na kole vždycky */ for (let i = 0; i < 8; i++) if (!out[i]) out[i] = good.pop(); return { seg: out, idx: Math.floor(rnd() * 8) };
 }
 export const noFx = () => ({ off: [0, 0], half: [false, false], snot: [false, false], dbl: [0, 0] });
 export function applyWheel(k, t, T, fx, s) { const o = 1 - t; if (k === 'casplus') fx.off[t] += 5; if (k === 'casminus') fx.off[o] -= 5; if (k === 'pul') fx.half[o] = true; if (k === 'sopel') fx.snot[o] = true; if (k === 'dvakrat') fx.dbl[t] = 3; if (k === 'jidlo') T[t].food += Math.round(s.need * 0.6); if (k === 'drevo') T[t].fire = Math.min(100, T[t].fire + 22); if (k === 'srdce') T[t].hp = Math.min(MAXHP, T[t].hp + 1); if (k === 'pech') fx.off[t] -= 5; }
+export const prdyPoKole = (k, t) => { const p = [0, 0]; if (k === 'prdy') p[t] = 1; if (k === 'bezprdu') p[t] = -1; return p; }; // platí do dalšího kola
 export const extra = (fx) => Math.max(0, fx.off[0], fx.off[1]);
-export const DUR = { intro: 12000, dinner: 6000, hunt: 12000, run: 14000, after: 5500, mini: 19500, wheel: 22500, dawn: 6000 };
+export const DUR = { intro: 12000, dinner: 6000, hunt: 12000, run: 16000, after: 5500, mini: 19500, wheel: 22500, dawn: 6000 };
 export const size = (ps, t) => ps.filter((p) => p.team === t).length;
 export function scale(ps) { const a = size(ps, 0), b = size(ps, 1), m = Math.max(a, b, 1); return { need: 6 * m, cost: 10 * m, k: [m / Math.max(a, 1), m / Math.max(b, 1)] }; }
 export function gain(T, res, pts, cost) { // vrací, co se stalo

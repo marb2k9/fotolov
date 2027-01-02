@@ -50,6 +50,14 @@ export const FX = {
   win: () => { [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => tone(f, f, i * 0.14, 0.32, 'triangle', 0.15)); },
 };
 export function sfx(n, ...a) { if (!ac || muted || ac.state !== 'running') return; try { FX[n](...a); } catch (e) { /* zvuk není nutný */ } }
+// hudba k honičce: hraje jen po dobu útěku a vždycky od místa, kde útěk zrovna je (pauza, obnovení stránky)
+let honB = null, honL = 0, honN = null;
+export function honicka(chci, od = 0, url) {
+  if (!running()) return; if (!honB && Date.now() > honL) { honL = Date.now() + 8000; fetch(url).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((d) => ac.decodeAudioData(d, (b) => { honB = b; }, () => {})).catch(() => {}); } // nestáhlo se? Za chvíli znovu
+  if (chci && honB && !honN && od < honB.duration - 0.3) { const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime; s.buffer = honB; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.08); s.connect(g).connect(out); s.start(t, Math.max(0, od)); honN = { s, g }; }
+  if (!chci && honN) { const { s, g } = honN, t = ac.currentTime; honN = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.08); s.stop(t + 0.5); }
+}
+export const honickaHraje = () => !!honN && running();
 export function warm() { if (!running()) return; try { get('click', 3, () => S.click(sr())); get('step', 8, () => S.step(sr())); get('log', 3, () => S.log(sr())); get('pop', 5, () => S.crackle(sr(), true)); } catch (e) { /* připraví se později */ } }
 // oheň: 0 = ticho, 1 = pořádně velký; volá se průběžně podle síly obou ohňů
 export function flame(level) {
