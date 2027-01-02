@@ -12,8 +12,9 @@ export const jePostava = (k) => has(PEOPLE, k) || has(KINDS, k) || k === 'marbi'
 const CEPICE = { kostka: [-143, 1], flitry: [-142 * 0.96, 0.95], zelena: [-143 * 0.87, 0.9], modra: [-143 * 0.78, 0.84], kluk: [-142 * 0.86, 0.88], holka: [-143 * 0.86, 0.9], marbi: [-142, 0.94], liska: [-91, 0.66], medved: [-93, 0.7], sova: [-89, 0.72], zajic: [-82, 0.5], jezek: [-88, 0.66], jezevec: [-89, 0.68] };
 function cepice(c, kind, b) {
   const [y, s] = CEPICE[kind] || [-140, 1]; c.save(); c.translate(0, y); c.rotate(0.07); c.scale(s, s);
-  c.fillStyle = '#e7ddd2'; c.beginPath(); c.arc(-21, -28, 16, 0, 7); c.arc(21, -28, 16, 0, 7); c.arc(0, -37, 20, 0, 7); c.fill(); c.fillRect(-25, -26, 50, 24);
-  c.fillStyle = '#fffdf8'; c.beginPath(); c.arc(-22, -31, 14.5, 0, 7); c.arc(18, -32, 15, 0, 7); c.arc(-2, -40, 19, 0, 7); c.fill(); c.beginPath(); c.moveTo(-26, -28); c.lineTo(20, -28); c.lineTo(19, -4); c.lineTo(-25, -4); c.fill();
+  const kruh = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+  c.fillStyle = '#e7ddd2'; kruh(-21, -28, 16); kruh(21, -28, 16); kruh(0, -37, 20); c.fillRect(-25, -30, 50, 28);
+  c.fillStyle = '#fffdf8'; kruh(-22, -31, 14.5); kruh(18, -32, 15); kruh(-2, -40, 19); c.fillRect(-22, -36, 40, 14); c.beginPath(); c.moveTo(-26, -28); c.lineTo(20, -28); c.lineTo(19, -4); c.lineTo(-25, -4); c.fill();
   c.strokeStyle = '#d8cbbc'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-11, -24); c.lineTo(-10, -14); c.moveTo(1, -26); c.lineTo(1, -14); c.moveTo(13, -24); c.lineTo(12, -14); c.stroke();
   c.fillStyle = b.c; c.beginPath(); c.moveTo(-27, -12); c.quadraticCurveTo(0, -6, 27, -12); c.lineTo(27, 0); c.quadraticCurveTo(0, 6, -27, 0); c.closePath(); c.fill(); c.fillStyle = b.l; c.beginPath(); c.moveTo(-27, -12); c.quadraticCurveTo(0, -6, 27, -12); c.lineTo(27, -9); c.quadraticCurveTo(0, -3, -27, -9); c.closePath(); c.fill(); c.restore();
 }

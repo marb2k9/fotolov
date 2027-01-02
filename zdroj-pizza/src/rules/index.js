@@ -6,7 +6,8 @@ export const BARVY = [{ n: 'modrý', c: '#2f86e0', l: '#8cc7ff', d: '#174f8f' },
 export const REZIMY = {
   klasik: { kola: 5, naHrace: { 0: [2, 2, 3, 3, 3], 1: [2, 3, 3, 4, 4], 2: [3, 3, 4, 4, 4] }, cas: { 0: 100000, 1: 90000, 2: 75000 }, fuj: [1, 1, 2, 2, 3], davka: 11000 },
 };
-export const FAZE = { how: 14000, order: 12000, cook: 80000, mini: 0, bake: 13500, score: 16000 }; // ms
+export const FAZE = { order: 12000, cook: 80000, mini: 0, bake: 13500, score: 16000 }; // ms
+export const PRAVIDEL = 6, START = 1600; // stránek pravidel na televizi; pauza po posledním „Připraveno“
 export const MINI = { ready: 4500, po: 1500 };
 export const BODY = { polozit: 10, prihravka: 5, vymena: 4, vymen: 3, hvezda: 5, spropitne: 3, fuj: -8, naPizzu: -5 };
 export const EFEKT = { stit: 14000, spagety: 8000, smrad: 3000, nabidka: 14000 };

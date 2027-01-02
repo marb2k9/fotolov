@@ -6,17 +6,18 @@ import { joinRoom } from '../shared/net.js';
 import { vytvorScenu } from './stage.js';
 import { obrazek, zakaznik, jePostava } from '../shared/avatars.js';
 import { FOOD, ICO } from '../shared/food.js';
-import { sfx, hudba, menu, menuHraje, syceni, unlock, autoUnlock, running, volume, rekni } from '../shared/sound.js';
+import { sfx, hudba, hudbaHraje, syceni, unlock, autoUnlock, running, volume, rekni } from '../shared/sound.js';
 import { VERSION, checkServer, forceFresh } from '../shared/version.js';
 import { el, ik, store, bdi } from '../shared/dom.js';
 import * as R from '../rules/index.js';
 import * as Rek from './rekordy.js';
+import { STRANY } from './pravidla.js';
 const { ING, pl } = R, KEY = 'pizza-televize', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KOLONKY = [['dal', 'Na pizzu'], ['prih', 'Přihrávky'], ['vym', 'Výměny'], ['mini', 'Minihra'], ['tip', 'Spropitné'], ['ukol', 'Tajný úkol'], ['fuj', 'Smrad']];
 
 export function spustTV(root, tempo = 1) {
   let ul = store.get(KEY); if (!ul || !ul.G || !ul.at || Date.now() - ul.at > 20 * 60000) ul = null;
-  const h = new Hra(ul && ul.G, { ven: (e) => fronta.push(e), set: store.get('pizza-nastaveni') || {} }), fronta = []; h.ven = (e) => fronta.push(e);
+  const h = new Hra(ul && ul.G, { ven: (e) => fronta.push(e), set: store.get('pizza-nastaveni') || {}, pritomen: (p) => online(p) }), fronta = []; h.ven = (e) => fronta.push(e);
   const start = Date.now(), videni = {}, tajnosti = (ul && ul.tj) || {}, online = (p) => p.bot || Date.now() - (videni[p.id] || start) < 13000; // po obnovení televize dostanou telefony chvilku, než se ozvou
   const boti = new Boti(h, Math.random, (p) => !p.bot && Date.now() - (videni[p.id] || start) > 20000);
   const link = new URL(location.href); ['tv', 'tempo', 'hrac', 'r'].forEach((k) => link.searchParams.delete(k)); link.searchParams.set('v', VERSION); link.hash = h.G.code; const url = link.href;
@@ -26,12 +27,13 @@ export function spustTV(root, tempo = 1) {
     <div class="top" hidden><div class="cas"><b></b></div><div class="listek"><p class="nad"></p><div class="sk"></div></div><div class="kasa"><small></small><b></b><span>bodů pizzerie</span></div></div>
     <div class="jmena">${[0, 1, 2, 3].map((i) => `<div class="jm" data-i="${i}" style="--c:${R.BARVY[i].c};--l:${R.BARVY[i].l}"></div>`).join('')}</div>
     <div class="uvod"><h1 aria-label="Pizza Panic!">${titul}</h1><div class="lkarta"><div class="qr"></div><div><p class="velke">Naskenujte kód telefonem</p><p>Kdo skenovat nemůže, otevře<br><b class="adr"></b><br>a napíše PIN</p><p class="pin">${h.G.code}</p></div></div><p class="stav"></p></div>
-    <div class="panel" hidden></div><div class="bublina" hidden></div><div class="hlas" hidden></div><div class="poplach"></div><div class="plave"></div>
+    <div class="panel" hidden></div><div class="pripr" hidden></div><div class="bublina" hidden></div><div class="hlas" hidden></div><div class="poplach"></div><div class="plave"></div>
     <div class="tlac"><button class="go" type="button">Začít hru</button><button class="dopl" type="button">Doplnit počítačem</button><button class="zv" type="button">Zapnout zvuk a celou obrazovku</button></div>
     <p class="ver">Verze ${VERSION}</p><p class="sit" hidden></p><div class="roh"><button class="zv2" type="button" aria-label="Zapnout zvuk">${ICO.ucho}</button><button class="poh" type="button" aria-label="Rekordy">${ICO.pohar}</button><button class="pz" type="button" aria-label="Pauza">${ICO.pauza}</button><button class="oz" type="button" aria-label="Nastavení">${ICO.ozub}</button></div>
     <div class="zaves" hidden><div class="okno" role="dialog"></div></div></div>`;
   const $ = (s) => root.querySelector(s), jmena = [...root.querySelectorAll('.jm')], S = vytvorScenu($('#s3')); if (!S) root.classList.add('bez3d');
-  { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; $('.qr').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR kód pro připojení"><path d="${d}" fill="#2a120c"/></svg>`; $('.adr').textContent = (link.host + link.pathname).replace(/\/(index\.html)?$/, ''); }
+  { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); const Z = 12, k = el('canvas', { width: (n + 6) * Z, height: (n + 6) * Z, role: 'img', 'aria-label': 'QR kód pro připojení' }), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#1b0d08'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect((x + 3) * Z, (y + 3) * Z, Z, Z); $('.qr').append(k); // plátno tmavý režim televize neobrátí
+    $('.adr').textContent = (link.host + link.pathname).replace(/\/(index\.html)?$/, ''); }
   const kdo = (id) => h.kdo(id), jm = (id) => (kdo(id) ? kdo(id).nm : 'Někdo'), sed = (id) => (kdo(id) ? kdo(id).seat : 0), vsichni = () => h.hraci();
   const hl = (p, px = 120) => `<img class="hl" style="--c:${R.BARVY[p.seat].c}" src="${obrazek(p.av, p.seat, px, { hlava: true })}" alt="">`;
 
@@ -78,23 +80,33 @@ export function spustTV(root, tempo = 1) {
     stit: () => sfx('poklice'),
     krabice: (e) => { const i = sed(e.p), k = R.KRABICE[e.co]; sfx('krabice'); hlas(`${j(e.p)} otevírá krabici: <b>${k.n}!</b>`); if (S) { S.nalada(i, 'radost', 1200); S.jiskry(S.uHlavy(i), 26, ['#ffc93c', '#e5484d', '#2f86e0', '#25a35a']); } if (e.co === 'prd') setTimeout(() => { sfx('prd'); [0, 1, 2, 3].forEach((q) => { if (q !== i && S) { S.pufni(S.uHlavy(q), '#a9d14a', 5, 1.5); S.nalada(q, 'smutny', 1900); } }); }, 500); if (e.co === 'kolotoc' && S) { const H = vsichni(); H.forEach((p, q) => S.poslat(p.seat, H[(q + 1) % H.length].seat, 'karta', { cekej: 200 + q * 90 })); } },
     nova: (e) => { if (S) S.zvenku(sed(e.p), 'karta', { z: 0.8, d: 700 }); },
+    ok: (e) => { priprava(); if (e.v) { sfx('bod'); if (S) S.nalada(sed(e.p), 'radost', 1300); } }, strana: () => { pravidla(); sfx('vyber'); }, pripraveni: () => { priprava(); sfx('hotovo'); hlas('<b>Všichni připraveni. Jdeme vařit!</b>', 1700); },
     pauza: () => { ukazPauzu(); hudbaDle(); }, faze: (e) => faze(e.ph),
   };
   const zena = (id) => (['flitry', 'holka', 'marbi', 'liska', 'sova'].includes(kdo(id) && kdo(id).av) ? 'a' : ''); // ubránil / ubránila
 
   // ---------- fáze ----------
   let casy = []; const po = (ms, f) => casy.push(setTimeout(f, ms / tempo));
-  function hudbaDle() { const G = h.G, hraj = G.set.hudba && !G.pz, t = !hraj ? 0 : { cook: G.left < 16000 ? 470 : 372, mini: 430, end: 340 }[G.ph] || 0; hudba(t, 0.32); menu(hraj && ['lobby', 'how'].includes(G.ph), 'menu.mp3?v=' + VERSION, G.ph === 'how' ? 0.28 : 0.5); }
+  const HLAS = { lobby: 0.5, how: 0.2, order: 0.2, cook: 0.3, mini: 0.3, bake: 0.16, score: 0.24, end: 0.42 }; // jedna skladba, jen ztiší, když se mluví nebo čte
+  function hudbaDle() { const G = h.G; hudba(G.set.hudba && !G.pz ? HLAS[G.ph] || 0.25 : 0, 'hudba.mp3?v=' + VERSION); }
   function scena() { if (!S) return; for (let i = 0; i < 4; i++) { const p = vsichni().find((x) => x.seat === i); S.posad(i, p ? p.av : null); } }
   function faze(ph, obnova) {
-    casy.forEach(clearTimeout); casy = []; const G = h.G, o = G.obj, pa = $('.panel'), bu = $('.bublina'); root.dataset.ph = ph; scena(); syceni(0); hudbaDle(); pa.hidden = bu.hidden = true; pa.className = 'panel ' + ph; $('.top').hidden = !['cook', 'mini', 'order'].includes(ph) || !o; $('.uvod').hidden = ph !== 'lobby'; if (o) listek(); lobby();
+    miaZa = ph === 'order' ? (Math.random() < 0.5 ? 1800 : 1e9) : ph === 'end' ? 5000 : 5000 + Math.random() * 9000; casy.forEach(clearTimeout); casy = []; const G = h.G, o = G.obj, pa = $('.panel'), bu = $('.bublina'); root.dataset.ph = ph; scena(); syceni(0); hudbaDle(); pa.hidden = bu.hidden = true; pa.className = 'panel ' + ph; $('.top').hidden = !['cook', 'mini', 'order'].includes(ph) || !o; $('.uvod').hidden = ph !== 'lobby'; if (o) listek(); lobby();
     const ubehlo = obnova ? G.dur - G.left : 0; if (S) S.nastavFazi(ph, { uplynulo: ubehlo, smrad: o ? o.fuj.map((x) => x.k) : [], poradi: G.poradiKonec ? G.poradiKonec.map(sed) : null }); if (S && o && !['order', 'end', 'lobby'].includes(ph)) o.slots.forEach((s, i) => { if (s.ok) S.poloz(s.k, i, o.slots.length, true); }); if (S && ph !== 'order' && ph !== 'bake') S.zakaznik(null);
-    if (ph === 'how') { const k = [[FOOD.sunka + FOOD.testo, 'V telefonu máš suroviny', 'Každý hráč dává na pizzu něco jiného. Co komu patří, svítí nahoře na televizi.'], [ICO.vymena, 'Posílej a vyměňuj', 'Máš, co potřebuje někdo jiný? Pošli mu to, dostaneš body. Nebo chtěj něco na oplátku.'], [ICO.krast + FOOD.ponozka, 'A taky zlob!', 'Za mince můžeš krást, motat do špaget a podstrkovat ponožky.'], [ICO.tajne, 'Máš tajný úkol', 'Vidíš ho jen ty v telefonu. Nikomu ho neprozraď!']]; pa.innerHTML = '<h2>Jak se hraje</h2><div class="jak">' + k.map(([i, a, b]) => `<div><span class="obr">${i}</span><b>${a}</b><p>${b}</p></div>`).join('') + '</div>'; pa.hidden = false; }
+    $('.pripr').hidden = ph !== 'how'; if (ph === 'how') { pa.hidden = false; pravidla(); priprava(); }
     if (ph === 'order') { sfx('zvonek'); const z = R.ZAKAZNICI[o.cu]; if (S) S.zakaznik(o.cu, 'hi'); po(900, () => { bu.innerHTML = `<small>${z.n}</small><p>${z.hi}</p><b>Chci: ${R.RECEPTY[o.rec].n} pizza!</b>`; bu.hidden = false; rekni(z.hi); }); po(2600, () => { pa.innerHTML = `<h2>Kdo co dává na pizzu</h2><div class="kdoco">${vsichni().map((p) => `<div style="--c:${p ? R.BARVY[p.seat].c : ''}">${hl(p)}<b>${esc(p.nm)}</b><span>${skupiny(p.id).map(([k, n]) => `<i class="ik">${FOOD[k]}${n > 1 ? `<u>${n}×</u>` : ''}</i>`).join('')}</span></div>`).join('')}</div>`; pa.hidden = false; }); }
     if (ph === 'cook') { sfx('zvonek'); hlas('<b>Vaříme! Posílejte si suroviny!</b>', 2600); }
     if (ph === 'mini') { const d = R.MINIHRY[G.mini.g]; pa.innerHTML = `<h2>${d.n}</h2><p class="jakmini">${d.jak}</p><div class="zavod">${vsichni().map((p) => `<div data-id="${p.id}" style="--c:${R.BARVY[p.seat].c}">${hl(p)}<b>${esc(p.nm)}</b><span class="dr"><i></i></span><strong>0</strong><span class="hv"></span></div>`).join('')}</div>`; pa.hidden = false; }
     if (ph === 'bake') pec(ubehlo); if (ph === 'score') skore(); if (ph === 'end') konec(obnova);
     if (ph === 'lobby') { lobby(); } ukazPauzu(); h.dirty = true;
+  }
+  function pravidla() {
+    const pa = $('.panel'), G = h.G, n = G.str || 0, [nad, telo] = STRANY[n](vsichni(), G.set, esc); pa.innerHTML = `<h2>${nad}</h2><div class="stranka">${telo}</div><nav><button type="button" class="nz" ${n ? '' : 'disabled'}>Zpět</button><span>${STRANY.map((_, i) => `<i class="${i === n ? 'tu' : ''}"></i>`).join('')}</span><button type="button" class="nd" ${n < STRANY.length - 1 ? '' : 'disabled'}>Další</button></nav>`;
+    pa.querySelector('.nz').onclick = () => h.strana(n - 1); pa.querySelector('.nd').onclick = () => h.strana(n + 1);
+  }
+  let prK = ''; function priprava() {
+    const L = vsichni(), lidi = L.filter((p) => !p.bot), ceka = lidi.filter((p) => !p.ok && online(p)), b = kdo(h.G.boss), k = L.map((p) => [p.nm, p.ok, online(p)].join()).join() + h.G.boss; if (k === prK && $('.pripr').firstChild) return; prK = k;
+    $('.pripr').innerHTML = `<div class="prl">${L.map((p) => `<div class="${p.ok ? 'ok' : online(p) ? '' : 'pryc'}">${hl(p, 130)}<b>${esc(p.nm)}</b><small>${p.bot ? 'počítač' : p.ok ? 'připraveno' : online(p) ? 'čte pravidla' : 'telefon je pryč'}</small>${p.ok ? `<em>${ICO.fajfka}</em>` : ''}</div>`).join('')}</div><p>${ceka.length ? `Hra začne, až všichni v telefonu ťuknou na <b>Připraveno</b>.${b ? ` Pravidly listuje ${esc(b.nm)}.` : ''}` : '<b>Všichni připraveni!</b>'}</p>`;
   }
   const skupiny = (id) => { const m = new Map(); h.G.obj.slots.filter((s) => s.p === id).forEach((s) => m.set(s.k, (m.get(s.k) || 0) + 1)); return [...m]; };
   function listek() {
@@ -132,13 +144,20 @@ export function spustTV(root, tempo = 1) {
     const G = h.G, lob = G.ph === 'lobby'; $('.jmena').hidden = !(lob || G.ph === 'cook' || G.ph === 'end'); if ($('.jmena').hidden) return;
     for (let i = 0; i < 4; i++) { const p = vsichni().find((x) => x.seat === i), n = jmena[i], k = p ? [p.nm, p.pts, p.hand.length, p.sh > 0, p.tg > 0, online(p), G.ph, p.av].join() : 'nic' + G.ph;
       if (klic[i] !== k) { klic[i] = k; n.className = 'jm' + (p ? '' : ' volne') + (p && !online(p) ? ' pryc' : ''); n.w = 0; n.innerHTML = p ? `${S ? '' : hl(p)}<b>${esc(p.nm)}</b>${lob ? (p.bot ? '<span>počítač</span>' : online(p) ? '' : '<span>odpojený telefon</span>') : G.ph === 'end' ? `<span>${p.pts} ${pl(p.pts, 'bod', 'body', 'bodů')}</span>` : `<span>${p.pts}</span><i class="ik">${ICO.karta}</i><span>${p.hand.length}</span>${!online(p) ? '<small>hraje počítač</small>' : ''}`}` : lob ? '<b>Volné místo</b>' : ''; }
-      const [x, y] = misto(i, G.ph === 'end' ? 4.1 : p && (i === 1 || i === 2) && G.ph === 'cook' ? 0.35 : lob ? 0.2 : -0.28, 0.3); if (!n.w) n.w = n.offsetWidth / 2; const px = clamp(x * innerWidth, n.w + 12, innerWidth - n.w - (i === 3 && G.ph !== 'end' ? innerWidth * 0.058 : 12)); n.style.transform = `translate(-50%,0) translate(${px.toFixed(1)}px,${(Math.min(0.9, y) * innerHeight).toFixed(1)}px)`; }
+      const [x, y] = misto(i, G.ph === 'end' ? 4.1 : p && (i === 1 || i === 2) && G.ph === 'cook' ? 0.35 : lob ? 0.2 : -0.28, 0.3); if (!n.w) n.w = n.offsetWidth / 2; const px = clamp(x * innerWidth, n.w + 12, innerWidth - n.w - (i === 3 && G.ph !== 'end' ? innerWidth * 0.058 : 12)); const tr = `translate(-50%,0) translate(${px.toFixed(1)}px,${(Math.min(0.9, y) * innerHeight).toFixed(1)}px)`; if (n.tr !== tr) { n.tr = tr; n.style.transform = tr; } }
   }
-  let pip = 0, hudR = 0;
+  let pip = 0;
   function bezi() {
-    const G = h.G, s = Math.ceil(G.left / 1000 / tempo); if (G.ph === 'cook' || G.ph === 'mini') { const mi = G.ph === 'mini' ? Math.ceil((G.left - R.MINI.po) / 1000) : s, ready = G.ph === 'mini' && G.dur - G.left < R.MINI.ready; $('.cas b').textContent = ready ? Math.max(1, Math.ceil((R.MINI.ready - (G.dur - G.left)) / 1000)) : Math.max(0, mi); const pop = G.ph === 'cook' && !G.obj.hotovo && s <= 10 && !G.pz; $('.cas').classList.toggle('spech', pop); $('.poplach').classList.toggle('on', pop && s <= 5); if (pop && s <= 5 && s > 0 && pip !== s + G.rd * 100) { pip = s + G.rd * 100; sfx('pip', s === 1); } if (G.ph === 'cook') { const r = G.left < 16000; if (r !== hudR) { hudR = r; hudbaDle(); } } } else $('.poplach').classList.remove('on');
+    const G = h.G, s = Math.ceil(G.left / 1000 / tempo); if (G.ph === 'cook' || G.ph === 'mini') { const mi = G.ph === 'mini' ? Math.ceil((G.left - R.MINI.po) / 1000) : s, ready = G.ph === 'mini' && G.dur - G.left < R.MINI.ready; $('.cas b').textContent = ready ? Math.max(1, Math.ceil((R.MINI.ready - (G.dur - G.left)) / 1000)) : Math.max(0, mi); const pop = G.ph === 'cook' && !G.obj.hotovo && s <= 10 && !G.pz; $('.cas').classList.toggle('spech', pop); $('.poplach').classList.toggle('on', pop && s <= 5); if (pop && s <= 5 && s > 0 && pip !== s + G.rd * 100) { pip = s + G.rd * 100; sfx('pip', s === 1); } } else $('.poplach').classList.remove('on');
     if (G.ph === 'mini') root.querySelectorAll('.zavod > div').forEach((n) => { const p = kdo(n.dataset.id); if (!p) return; const m = R.MINIHRY[G.mini.g].hvezdy[p.lv], hv = h.hvezdy(p), k = p.mv + '/' + hv; if (n.dataset.k === k) return; if (n.dataset.k && hv > +n.dataset.k.split('/')[1]) sfx('hvezda', hv); n.dataset.k = k; n.querySelector('strong').textContent = p.mv; n.querySelector('.dr i').style.width = clamp(100 * p.mv / m[2], 0, 100) + '%'; n.querySelector('.hv').innerHTML = [0, 1, 2].map((i) => (i < hv ? ICO.hvezda : ICO.hvezda0)).join(''); });
     if (S) for (const p of vsichni()) { S.spagety(p.seat, p.tg > 0); S.poklice(p.seat, p.sh > 0); }
+  }
+
+  // ---------- Mia: občas proběhne kuchyní ----------
+  const KUDY = { lobby: ['okno', 'police'], cook: ['okno', 'police', 'pec', 'kolem', 'zpet'], mini: ['okno', 'kolem', 'zpet'], order: ['zakaznik'], end: ['stupne'] }; let miaZa = 7000, miaPosl = '';
+  function miaKrok(dt) {
+    const L = KUDY[h.G.ph]; if (!S || !L || h.G.pz || S.miaJe() || (miaZa -= dt) > 0) return; const c = L.filter((k) => k !== miaPosl), k = c.length ? c[Math.floor(Math.random() * c.length)] : L[0];
+    if (S.mia(k, Math.random() < 0.55 ? 'mnau' : 'tlapka', (a) => { const [x, y] = S.kdeMia(), n = el('div', { class: 'pl mnau' }, a === 'mnau' ? 'Mňau!' : 'Mia mává!'); n.style.left = x * 100 + '%'; n.style.top = y * 100 + '%'; $('.plave').append(n); setTimeout(() => n.remove(), 1700); if (a === 'mnau') sfx('mnau'); })) { miaPosl = k; sfx('tapky'); miaZa = h.G.ph === 'order' ? 1e9 : 15000 + Math.random() * 15000; }
   }
 
   // ---------- nastavení, pauza, rekordy ----------
@@ -154,20 +173,20 @@ export function spustTV(root, tempo = 1) {
   }
   function rekordy() { if (co === 'rek') return zavri(); const hr = !['lobby', 'end'].includes(h.G.ph); if (hr) return; co = 'rek'; okno.replaceChildren(el('h2', {}, 'Nejlepší pizzerie a kuchaři'), el('div', { html: Rek.html(obrazek, esc) }), el('button', { type: 'button', class: 'hlavni', onclick: zavri }, 'Zavřít')); zav.hidden = false; okno.querySelector('.hlavni').focus(); }
   $('.oz').onclick = nastaveni; $('.poh').onclick = rekordy; $('.pz').onclick = () => h.pauza(); $('.zv').onclick = $('.zv2').onclick = full; $('.go').onclick = () => { unlock(); if (h.G.ph === 'end') h.start(); else h.start(); }; $('.dopl').onclick = () => { if (vsichni().length < 4) h.doplnit(); else vsichni().filter((p) => p.bot).forEach((p) => h.odpoj(p.id)); scena(); lobby(); };
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && co && co !== 'pauza') zavri(); }); autoUnlock(); const nespi = bdi(); nespi();
+  addEventListener('keydown', (e) => { if (h.G.ph === 'how' && !co && /^Arrow(Left|Right)$/.test(e.key)) h.strana((h.G.str || 0) + (e.key === 'ArrowRight' ? 1 : -1)); if (e.key === 'Escape' && co && co !== 'pauza') zavri(); }); autoUnlock(); const nespi = bdi(); nespi();
 
   // ---------- hlavní smyčka ----------
   let posled = Date.now(), ulozeno = 0; const krok = () => {
     const now = Date.now(), dt = clamp(now - posled, 0, 1000); posled = now; h.tik(dt * tempo); boti.tik(dt * tempo); while (fronta.length) { const e = fronta.shift(); if (U[e.t]) { try { U[e.t](e); } catch (x) { console.error(e.t, x); } } }
-    lobbyK(); bezi(); odesli(now); if (now - ulozeno > 1000) { ulozeno = now; store.set(KEY, { G: h.G, tj: tajnosti, at: now }); }
+    miaKrok(dt * tempo); if (h.G.ph === 'how') priprava(); lobbyK(); bezi(); odesli(now); if (now - ulozeno > 1000) { ulozeno = now; store.set(KEY, { G: h.G, tj: tajnosti, at: now }); }
   };
   let lk = ''; const lobbyK = () => { const k = [h.G.ph, h.G.boss, vsichni().map((p) => p.nm + p.av + p.bot).join(), running()].join(); if (k !== lk) { lk = k; lobby(); scena(); if (running()) hudbaDle(); } };
   setInterval(krok, 90);
-  const KROKY = [1, 0.8, 0.62, 0.48]; let kv = store.get('pizza-kvalita') || 0, rt = 0, rn = 0, rp = performance.now(); const rozmer = () => { document.documentElement.style.fontSize = Math.min(innerWidth / 160, innerHeight / 90) + 'px'; if (S) S.rozmer(innerWidth, innerHeight, Math.min(1, 1600 / innerWidth) * KROKY[kv]); klic[0] = null; }; addEventListener('resize', rozmer); rozmer();
-  const snimek = (t) => { requestAnimationFrame(snimek); const dt = t - rp; rp = t; if (dt > 0 && dt < 500) { rt += dt; rn++; if (rt > 3000) { const f = (1000 * rn) / rt; if (f < 24 && kv < KROKY.length - 1) { kv++; store.set('pizza-kvalita', kv); rozmer(); } rt = rn = 0; } } if (S) { try { S.kresli(h.G.pz ? 0 : dt); } catch (x) { console.error(x); } } jmenovky(); }; requestAnimationFrame(snimek);
+  const KROKY = [1, 0.85, 0.7, 0.55]; let kv = store.get('pizza-ostrost') || 0, rt = 0, rn = 0, rp = performance.now(); const STROP = /Android|TV|Tizen|Web0S/i.test(navigator.userAgent) ? 1920 : 2560, rozmer = () => { document.documentElement.style.fontSize = Math.min(innerWidth / 160, innerHeight / 90) + 'px'; if (S) S.rozmer(innerWidth, innerHeight, Math.min(innerWidth * (window.devicePixelRatio || 1), STROP) * KROKY[kv]); klic[0] = null; }; addEventListener('resize', rozmer); rozmer();
+  const snimek = (t) => { requestAnimationFrame(snimek); const dt = t - rp; rp = t; if (dt > 0 && dt < 500 && S && S.stoji()) { rt += dt; rn++; if (rt > 3000) { const f = (1000 * rn) / rt; if (f < 18 && kv < KROKY.length - 1) { kv++; store.set('pizza-ostrost', kv); rozmer(); } rt = rn = 0; } } if (S) { try { S.kresli(h.G.pz ? 0 : dt); } catch (x) { console.error(x); } } jmenovky(); }; requestAnimationFrame(snimek);
   const sit = $('.sit'); let spoj = 0; const t0 = Date.now(); setInterval(() => { const zle = !spoj && Date.now() - t0 > 2500; sit.hidden = !zle; sit.textContent = Date.now() - t0 > 20000 ? 'Televize nemá spojení s internetem. Zkontroluj připojení.' : 'Připojuji se k internetu…'; }, 700);
   joinRoom(h.G.code, 'tv', zprava, (n) => { spoj = n; h.dirty = true; }).then((x) => { net = x; });
   checkServer(); const mrk = () => { if (!document.hidden && h.G.ph === 'lobby' && zav.hidden) checkServer(); }; setInterval(mrk, 60000); document.addEventListener('visibilitychange', mrk); addEventListener('pageshow', (e) => { if (e.persisted) checkServer(); });
   faze(h.G.ph, true); document.fonts && document.fonts.ready.then(() => { klic[0] = null; });
-  window.__pizza = { menuHraje, h, boti, S, faze, url, get net() { return net; }, videni, full };
+  window.__pizza = { hudbaHraje, kv: () => kv, h, boti, S, faze, url, get net() { return net; }, videni, full };
 }

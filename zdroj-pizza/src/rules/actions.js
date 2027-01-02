@@ -2,9 +2,9 @@
 // cena = kolik stojí mincí, cil = vybírá se hráč
 export const AKCE = {
   krast: { n: 'Ukrást', cena: 2, cil: true, popis: 'Vezmeš někomu náhodnou surovinu.' },
-  spagety: { n: 'Zamotat', cena: 2, cil: true, popis: 'Zamotáš někoho do špaget. Chvíli nemůže nic posílat.' },
-  stit: { n: 'Poklice', cena: 1, cil: false, popis: 'Chrání tě před krádeží, špagetami i smradem.' },
-  krabice: { n: 'Krabice', cena: 0, cil: false, jednou: true, popis: 'Překvapení. Jednou za kolo.' },
+  spagety: { n: 'Zamotat', cena: 2, cil: true, popis: 'Zamotáš někoho do špaget. 8 vteřin nemůže nic posílat.' },
+  stit: { n: 'Poklice', cena: 1, cil: false, popis: '14 vteřin tě chrání před krádeží, špagetami i smradem.' },
+  krabice: { n: 'Krabice', cena: 0, cil: false, jednou: true, popis: 'Překvapení! Třeba mince navíc, surovina zdarma, nebo prd v kuchyni.' },
 };
 // Co může být v krabici (vaha = jak často)
 export const KRABICE = {

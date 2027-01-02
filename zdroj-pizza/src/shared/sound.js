@@ -1,11 +1,11 @@
 // Zvuky počítané za běhu. Jediná nahrávka je prd.
 import PRD from '../../assets/prd.mp3';
-let ac = null, out = null, master = null, hud = null, level = 0.8, muted = false, sum = null, prd = null, prdL = false, bank = {}, syk = null;
+let ac = null, out = null, master = null, level = 0.8, muted = false, sum = null, prd = null, prdL = false, bank = {}, syk = null;
 const R = Math.random, v = (a, b) => a + R() * (b - a);
 const mk = (d) => { const b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); return b; };
 export function unlock() {
   try {
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); out = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : level; hud = ac.createGain(); hud.gain.value = 0.5; hud.connect(out); out.connect(master); master.connect(ac.destination); const d = new Float32Array(ac.sampleRate); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; sum = mk(d); }
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); out = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : level; out.connect(master); master.connect(ac.destination); const d = new Float32Array(ac.sampleRate); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; sum = mk(d); }
     if (!prd && !prdL) { prdL = true; const raw = atob(PRD), u = new Uint8Array(raw.length); for (let i = 0; i < u.length; i++) u[i] = raw.charCodeAt(i); ac.decodeAudioData(u.buffer, (b) => { prd = b; }, () => { prdL = false; }); }
     if (ac.state !== 'running') ac.resume().catch(() => {});
   } catch (e) { return false; } return true;
@@ -31,6 +31,7 @@ export const FX = {
   boing: () => { const o = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.6); m.frequency.setValueAtTime(22, t); m.frequency.linearRampToValueAtTime(9, t + 0.6); mg.gain.value = 70; m.connect(mg).connect(o.frequency); g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65); o.connect(g).connect(out); o.start(t); m.start(t); o.stop(t + 0.7); m.stop(t + 0.7); },
   cink: () => { [1870, 2630, 3410].forEach((f) => ton(f, f * 0.995, 0, 0.55, 'square', 0.025)); sumek(0, 0.05, 3000, 2000, 0.25, 0.7); }, poklice: () => { ton(240, 260, 0, 0.5, 'triangle', 0.12); [1870, 2630].forEach((f) => ton(f, f, 0, 0.4, 'sine', 0.05)); },
   krabice: () => { sumek(0, 0.06, 700, 400, 0.35, 0.8); [659, 784, 988, 1319].forEach((f, i) => ton(f, f, 0.1 + i * 0.06, 0.18, 'triangle', 0.2)); },
+  mnau: () => { const k = R() < 0.5 ? 1 : 0; play(bank['mn' + k] || (bank['mn' + k] = mnau(k)), 0.75, 0, v(0.95, 1.1)); }, tapky: () => { for (let i = 0; i < 4; i++) ton(v(300, 380), 170, i * 0.085, 0.035, 'sine', 0.06); },
   prd: () => { if (prd) play(prd, 1, 0, v(0.94, 1.06)); }, kos: () => { sumek(0, 0.1, 400, 200, 0.3, 0.8); ton(150, 80, 0.05, 0.16, 'sine', 0.25); },
   krach: () => { sumek(0, 0.045, 2600, 1400, 0.3, 0.7); ton(210, 120, 0, 0.05, 'triangle', 0.24); }, au: () => { ton(520, 260, 0, 0.3, 'sawtooth', 0.16); }, trefa: () => { zvon(988, 0, 0.3, 0.13); zvon(1319, 0.07, 0.4, 0.11); }, mimo: () => ton(190, 120, 0, 0.22, 'triangle', 0.16),
   pip: (l) => ton(l ? 392 : 523, l ? 392 : 523, 0, l ? 0.4 : 0.14, 'sine', 0.13), hvezda: (i = 0) => zvon([523, 587, 659, 784, 1047][i] || 1047, 0, 0.7, 0.2),
@@ -41,25 +42,22 @@ export const FX = {
 export function sfx(n, ...a) { if (!ac || muted || ac.state !== 'running') return; try { FX[n](...a); } catch (e) { /* zvuk není nutný */ } }
 // syčení pece: 0 až 1
 export function syceni(x) { if (!running()) return; if (!syk && x > 0) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); syk = ac.createGain(); syk.gain.value = 0; s.buffer = sum; s.loop = true; f.type = 'highpass'; f.frequency.value = 3200; s.connect(f).connect(syk).connect(out); s.start(); } if (syk) syk.gain.setTargetAtTime(x * 0.05, ac.currentTime, 0.3); }
-// ---------- hudba: vlastní tarantela na mandolínu, 6/8 ----------
-const N = { A2: 110, C3: 130.8, D3: 146.8, E3: 164.8, F3: 174.6, G3: 196, A3: 220, B3: 246.9, C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, 'G#4': 415.3, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784 };
-const MEL = ['A4 C5 E5 E5 - C5', 'D5 C5 B4 C5 - A4', 'F4 A4 D5 D5 - E5', 'F5 E5 D5 C5 - -', 'B4 C5 D5 D5 - B4', 'C5 D5 E5 C5 - A4', 'B4 A4 G#4 B4 - E4', 'A4 - - A4 E4 A4', 'C5 C5 D5 E5 - G5', 'F5 E5 D5 C5 - -', 'B4 B4 C5 D5 - F5', 'E5 D5 C5 B4 - -', 'A4 B4 C5 D5 - D5', 'C5 B4 A4 E5 - C5', 'B4 D5 C5 B4 A4 G#4', 'A4 - - A4 - -'].map((x) => x.split(' '));
-const AK = [['A2', 'E4', 'C4'], ['A2', 'E4', 'C4'], ['D3', 'F4', 'A3'], ['D3', 'F4', 'A3'], ['E3', 'D4', 'B3'], ['A2', 'E4', 'C4'], ['E3', 'D4', 'B3'], ['A2', 'E4', 'C4'], ['C3', 'E4', 'G3'], ['F3', 'C4', 'A3'], ['G3', 'D4', 'B3'], ['C3', 'E4', 'G3'], ['F3', 'C4', 'A3'], ['A2', 'E4', 'C4'], ['E3', 'D4', 'B3'], ['A2', 'E4', 'C4']];
-let hT = null, hK = 0, hPoz = 0, tempo = 0, hz = 0;
-export function hudba(t, hlas = 0.5) { // t = osminy za minutu, 0 = ticho
-  tempo = t; hz = hlas; if (hud) hud.gain.setTargetAtTime(t ? hlas : 0, ac.currentTime, 0.25);
-  if (!hT) hT = setInterval(() => { if (!tempo || !running() || muted) { hPoz = 0; return; } const now = ac.currentTime; if (hPoz < now) hPoz = now + 0.06; while (hPoz < now + 0.35) { const d = 60 / tempo, b = Math.floor(hK / 6) % MEL.length, i = hK % 6, m = MEL[b][i], at = hPoz - now; if (m !== '-') { play(struna(N[m]), 0.5, at, 1, hud); if (b % 4 === 3 && i === 3) play(struna(N[m]), 0.2, at + d * 0.5, 1, hud); } if (i % 3 === 0) play(struna(N[AK[b][0]] * (i ? 1.5 : 1), 0.9), 0.55, at, 1, hud); else [1, 2].forEach((j) => play(struna(N[AK[b][j]], 0.5), 0.17, at, 1, hud)); hK++; hPoz += d; } }, 90);
-  if (!t) hK = 0;
+// ---------- hudba: jedna skladba pro celou hru, přehrává se průběžně ze souboru ----------
+let au = null, aG = null, hChci = 0;
+export function hudba(hl, url) { // hl = hlasitost 0 až 1, 0 = pauza
+  hChci = hl; if (!running()) return;
+  if (!au && hl && url) { au = new Audio(url); au.loop = true; au.preload = 'auto'; aG = ac.createGain(); aG.gain.value = 0.0001; ac.createMediaElementSource(au).connect(aG).connect(out); }
+  if (!au) return; aG.gain.setTargetAtTime(hl, ac.currentTime, hl ? 0.6 : 0.2);
+  if (hl) { if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); } } else setTimeout(() => { if (!hChci && au) au.pause(); }, 700);
 }
-// ---------- hudba v menu: nahrávka menu.mp3, stahuje ji jen televize ----------
-let mB = null, mG = null, mL = false, mOn = false, mHl = 0.5;
-export function menu(on, url, hl = 0.5) {
-  mOn = on; mHl = hl; if (!running()) return;
-  if (on && !mB && !mL) { mL = true; fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((a) => new Promise((ok, ne) => ac.decodeAudioData(a, ok, ne))).then((b) => { mB = b; if (mOn) menu(true, url, mHl); }).catch(() => { setTimeout(() => { mL = false; }, 15000); }); }
-  if (on && mB && !mG) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = mB; s.loop = true; g.gain.value = 0.0001; s.connect(g).connect(out); s.start(); mG = { s, g }; }
-  if (mG && on) mG.g.gain.setTargetAtTime(hl, ac.currentTime, 0.4); if (mG && !on) { const k = mG; mG = null; k.g.gain.setTargetAtTime(0, ac.currentTime, 0.35); k.s.stop(ac.currentTime + 2.2); }
+export const hudbaHraje = () => !!au && !au.paused;
+// mňau: hlasivkové pulzy, které projdou měnícími se formanty m–i–a–u
+function mnau(kind) {
+  const sr = ac.sampleRate, n = Math.round(sr * (kind ? 0.95 : 0.72)), b = new Float32Array(n), pick = (pts, u) => { let i = 0; while (i < pts.length - 2 && u > pts[i + 1][0]) i++; const [a, x] = pts[i], [c, y] = pts[i + 1], k = Math.max(0, Math.min(1, (u - a) / (c - a))); return x + (y - x) * k * k * (3 - 2 * k); };
+  const F0 = [[0, 560], [0.22, 760 + (kind ? 90 : 0)], [0.5, 800], [0.8, 640], [1, 470]], F1 = [[0, 300], [0.18, 420], [0.45, 1150], [0.7, 950], [1, 430]], F2 = [[0, 1500], [0.18, 2900], [0.45, 2150], [0.75, 1500], [1, 900]], A = [[0, 0], [0.07, 0.35], [0.2, 0.55], [0.42, 1], [0.7, 0.75], [1, 0]], z = [[0, 0], [0, 0], [0, 0]]; let p = 0, m = 0, y0 = 0; const lp = 1 - Math.exp(-2 * Math.PI * 6500 / sr);
+  for (let i = 0; i < n; i++) { const u = i / n, t = i / sr, f = pick(F0, u) * (1 + 0.012 * Math.sin(t * 39)); p += f / sr; p -= Math.floor(p); const src = Math.exp(-p * 7) - 0.14 + (R() * 2 - 1) * 0.05; let s = 0; [[pick(F1, u), 90, 1], [pick(F2, u), 160, 0.62], [3900, 260, 0.2]].forEach(([fc, bw, g], k) => { const r = Math.exp(-Math.PI * bw / sr), y = (1 - r) * src + 2 * r * Math.cos(2 * Math.PI * fc / sr) * z[k][0] - r * r * z[k][1]; z[k][1] = z[k][0]; z[k][0] = y; s += y * g; }); y0 += lp * ((s + src * 0.04) * pick(A, u) - y0); b[i] = y0; m = Math.max(m, Math.abs(y0)); }
+  for (let i = 0; i < n; i++) b[i] *= (0.8 / (m || 1)) * Math.min(1, i / 300, (n - i) / 300); return mk(b);
 }
-export const menuHraje = () => !!mG;
 let hlas; export function maHlas() { if (!window.speechSynthesis) return false; hlas = speechSynthesis.getVoices().find((x) => /^cs/i.test(x.lang)); return !!hlas; }
 export function rekni(t, silou) { if (muted || !window.speechSynthesis) return; maHlas(); if (!hlas && !silou) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'cs-CZ'; if (hlas) u.voice = hlas; u.rate = 0.97; speechSynthesis.speak(u); } catch (e) { /* bez hlasu */ } }
 if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = maHlas; } catch (e) { /* nic */ } }
