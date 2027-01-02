@@ -33,7 +33,7 @@ export function startHost(root, fast) {
     <div class="teamname t0">${TEAM[0].n}</div><div class="teamname t1">${TEAM[1].n}</div>
     <div class="banner" hidden></div><div class="how3" hidden></div>
     <div class="btns"><button class="go" type="button">Začít hru</button><button class="addbot" type="button">Přidat Marbí</button><button class="snd" type="button">Zapnout zvuk a celou obrazovku</button></div>
-    <p class="ver">Verze ${VERSION}</p><div class="corner"><button class="cup" type="button" aria-label="Síň slávy">${ICON.cup}</button><button class="pz" type="button" aria-label="Pauza">${ICON.pause}</button><button class="gear" type="button" aria-label="Nastavení">${ICON.gear}</button></div><div class="mini" hidden></div><div class="veil v2" hidden><div class="panel fame" role="dialog" aria-label="Síň slávy"></div></div><div class="veil" hidden><div class="panel" role="dialog" aria-label="Nastavení"></div></div><p class="net" hidden></p>
+    <p class="ver">Verze ${VERSION}</p><div class="corner"><button class="cup" type="button" aria-label="Síň slávy">${ICON.cup}</button><button class="pz" type="button" aria-label="Pauza">${ICON.pause}</button><button class="dum" type="button" aria-label="Zpět na výběr her">${ICON.house}</button><button class="gear" type="button" aria-label="Nastavení">${ICON.gear}</button></div><div class="spici"></div><div class="mini" hidden></div><div class="veil v2" hidden><div class="panel fame" role="dialog" aria-label="Síň slávy"></div></div><div class="veil" hidden><div class="panel" role="dialog" aria-label="Nastavení"></div></div><p class="net" hidden></p>
   </div>`;
   const $ = (s) => root.querySelector(s), cv = $('#scene'), ctx = cv.getContext('2d');
   const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); { const n = qr.getModuleCount(); const Z = 12, c = document.createElement('canvas'), x2 = c.getContext('2d'); c.width = c.height = (n + 6) * Z; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR kód pro připojení'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, c.width, c.height); x2.fillStyle = '#1b1410'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) x2.fillRect((x + 3) * Z, (y + 3) * Z, Z, Z); $('.qr').append(c); /* plátno tmavý režim televize neobrátí */ }
@@ -45,16 +45,19 @@ export function startHost(root, fast) {
   let dirty = true, lastSend = 0, net = null, lastPing = 0;
   const pub = () => {
     const s = R.scale(players()), over = G.ph === 'end';
-    return { t: 's', ver: VERSION, bs: Fame.sign(B), ph: G.ph, rem: Math.round(G.left / speed), dur: G.dur / speed, pz: G.paused, nt: G.night, fx: G.fx, full: G.full, sv: G.saved, pn: G.pn, lg: G.logs, us: G.ph === 'day' ? G.used.slice(-120) : undefined, set: { ...G.set, prize: !G.set.secret || over ? G.set.prize : '' }, need: s.need, cost: s.cost, atk: G.atk, out: G.out, lead: lead(), help: G.help, T: G.T.map((t) => ({ ...t, fire: Math.round(t.fire) })), P: players().map((p) => ({ id: p.id, nm: p.nm, av: p.av, lv: p.lv, team: p.team, on: online(p), bot: !!p.bot, a: p.a, res: p.res, tot: p.tot || 0, pts: p.pts || 0 })) };
+    return { t: 's', vn: Object.keys(venku).length ? Object.entries(venku) : undefined, ver: VERSION, bs: Fame.sign(B), ph: G.ph, rem: Math.round(G.left / speed), dur: G.dur / speed, pz: G.paused, nt: G.night, fx: G.fx, full: G.full, sv: G.saved, pn: G.pn, lg: G.logs, us: G.ph === 'day' ? G.used.slice(-120) : undefined, set: { ...G.set, prize: !G.set.secret || over ? G.set.prize : '' }, need: s.need, cost: s.cost, atk: G.atk, out: G.out, lead: lead(), help: G.help, T: G.T.map((t) => ({ ...t, fire: Math.round(t.fire) })), P: players().map((p) => ({ id: p.id, nm: p.nm, av: p.av, lv: p.lv, team: p.team, on: online(p), bot: !!p.bot, a: p.a, res: p.res, tot: p.tot || 0, pts: p.pts || 0 })) };
   };
   const flush = (now) => { if (net && ((dirty && now - lastSend > 220) || now - lastSend > 1500)) { lastSend = now; dirty = false; net.send(pub()); } };
   const save = () => store.set(KEY, { ...G, at: Date.now() });
   let B = Fame.load(), lastB = 0; if (!B.f) { B.f = Math.random().toString(36).slice(2, 10); Fame.save(B); }
   const sendBoard = (now) => { if (net && now - lastB > 2500) { lastB = now; net.send({ t: 'brd', b: B }); } };
   function onBoard(b) { b = Fame.clean(b); const old = Fame.sign(B) + B.f; if (!Fame.has(B) && B.ep === 0 && Fame.has(b)) B = b; else if (b.f === B.f) B = Fame.merge(B, b); if (Fame.sign(B) + B.f !== old) { Fame.save(B); dirty = true; mini(); } }
+  // vyhození odpojeného hráče: křížkem na televizi nebo z telefonu vedoucího
+  const venku = {}; function vyhod(id) { const p = G.P[id]; if (!p) return; if (p.bot) return setBot(-1); const t = p.team; delete G.P[id]; delete V[id]; venku[id] = 1 + Math.floor(Math.random() * 1e9); if (!['lobby', 'end'].includes(G.ph) && !team(t).length) setBot(t); dirty = true; sfx('log'); save(); lobby(); spici(); }
+  let spK = ''; function spici() { const L = players().filter((p) => !p.bot && p.seen && !online(p)), k = L.map((p) => p.id + p.nm).join(); if (k === spK) return; spK = k; $('.spici').innerHTML = L.map((p) => `<button type="button" data-id="${p.id}"><span></span><b>✕</b></button>`).join(''); L.forEach((p, i) => { $('.spici').children[i].firstChild.textContent = p.nm + ' je odpojený'; }); }
   function onMsg(m) {
     if (m && m.t === 'brd') return onBoard(m.b);
-    if (!m || m.t !== 'b' || typeof m.id !== 'string' || !m.me || m.id === BOT) return;
+    if (!m || m.t !== 'b' || typeof m.id !== 'string' || !m.me || m.id === BOT) return; if (venku[m.id]) { if (m.zn !== venku[m.id]) return; delete venku[m.id]; dirty = true; } /* vyhozený se vrátí, až sám ťukne */
     let p = G.P[m.id]; const now = Date.now(), me = m.me;
     if (!p) { if (players().length >= 8) return; p = G.P[m.id] = { id: m.id.slice(0, 24), n: now, a: 0, res: 'wood', taps: 0, tot: 0, seen: now }; if (m.id.length > 24) { delete G.P[m.id]; return; } sfx('join'); hop[m.id] = 1; dirty = true; }
     if (now - p.seen > 13000) dirty = true;
@@ -138,7 +141,7 @@ export function startHost(root, fast) {
     if (p.id !== lead()) { if (e.k === 'boss' && (G.ph === 'lobby' || G.ph === 'end')) G.boss = p.id; return; }
     if (e.k === 'set' && e.v && G.ph !== 'day') { const v = e.v, q = G.set; if ([3, 5, 7].includes(v.nights)) q.nights = v.nights; if ([45, 75, 120].includes(v.day)) q.day = v.day; if ([0, 1, 2].includes(v.adv)) q.adv = v.adv; if (typeof v.owl === 'boolean') q.owl = v.owl; if (typeof v.fun === 'boolean') q.fun = v.fun; if ([0, 1, 2].includes(v.smart)) q.smart = v.smart; if ([0, 1, 2].includes(v.hard)) q.hard = v.hard; if (typeof v.wheel === 'boolean') q.wheel = v.wheel; if ([-1, 0, 1].includes(v.bot) && (G.ph === 'lobby' || G.ph === 'end')) setBot(v.bot); if (typeof v.secret === 'boolean') q.secret = v.secret; if (typeof v.prize === 'string') q.prize = v.prize.slice(0, 60); store.set('hejkal-nastaveni', q); lobby(); }
     if (e.k === 'start' && (G.ph === 'lobby' || G.ph === 'end')) begin();
-    if (e.k === 'pause') pause(!G.paused);
+    if (e.k === 'pause') pause(!G.paused); if (e.k === 'vyhod' && e.id !== p.id) vyhod(String(e.id));
     if (e.k === 'stop') toLobby();
   }
   // ---------- průběh hry ----------
@@ -396,10 +399,14 @@ export function startHost(root, fast) {
   }
   function openSet() { if (!$('.veil:not(.v2)').hidden) return closeSet(); auto = !['lobby', 'end'].includes(G.ph) && !G.paused; if (auto) pause(true); sure = ''; panel(); $('.veil:not(.v2)').hidden = false; $('.panel:not(.fame) .main').focus(); }
   function closeSet() { $('.veil:not(.v2)').hidden = true; if (auto) pause(false); auto = false; }
-  $('.gear').onclick = openSet; $('.pz').onclick = () => pause(!G.paused); $('.veil:not(.v2)').onclick = (e) => { if (e.target === $('.veil:not(.v2)')) closeSet(); };
+  // domeček: zpátky na stránku s ikonami všech her. Rozehraná hra se nejdřív zeptá.
+  const naRozcesti = () => { if (!['lobby', 'end'].includes(G.ph)) toLobby(); save(); location.replace(new URL('hry/', location.href.split(/[?#]/)[0]).href); };
+  function odejit() { if (['lobby', 'end'].includes(G.ph)) return naRozcesti(); const v = $('.veil:not(.v2)'), q = $('.panel:not(.fame)'); if (!v.hidden) return closeSet(); auto = !G.paused; if (auto) pause(true); q.innerHTML = '<h2>Odejít na výběr her?</h2><p class="ptam">Rozehraná hra tím skončí.</p><div class="acts"><button type="button" class="act main zustat">Hrát dál</button><button type="button" class="act ven">Odejít</button></div>'; v.hidden = false; q.querySelector('.zustat').onclick = closeSet; q.querySelector('.ven').onclick = naRozcesti; q.querySelector('.zustat').focus(); }
+  $('.spici').onclick = (e) => { const b = e.target.closest('button'); if (b) vyhod(b.dataset.id); };
+  $('.dum').onclick = odejit; $('.gear').onclick = openSet; $('.pz').onclick = () => pause(!G.paused); $('.veil:not(.v2)').onclick = (e) => { if (e.target === $('.veil:not(.v2)')) closeSet(); };
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('.v2').hidden) $('.v2').click(); else if (!$('.veil:not(.v2)').hidden) closeSet(); });
   $('.panel:not(.fame)').onclick = (e) => {
-    const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, [k, v] = a.split(':'); unlock();
+    const b = e.target.closest('button'); if (!b || !b.dataset.a) return; const a = b.dataset.a, [k, v] = a.split(':'); unlock();
     if (k === 'close') return closeSet();
     if (k === 'again' || k === 'home') { if (sure !== k) { sure = k; panel(); $(`[data-a="${k}"]`).focus(); return; } auto = false; $('.veil:not(.v2)').hidden = true; G.paused = false; if (k === 'again' && ready()) begin(); else toLobby(); return; }
     if (k === 'fresh') { b.textContent = 'Stahuji novou verzi…'; b.disabled = true; save(); forceFresh(); return; }
@@ -417,7 +424,7 @@ export function startHost(root, fast) {
     const now = performance.now(), dt = Math.min(1500, now - last) * speed; last = now;
     if (G.ph === 'day' && !G.paused) checkFull(); bot(dt); if (G.ph === 'wheel' && !G.paused) { const w = G.out.wheel; if (w && !w.on && G.left - dt <= SPIN) spin(); if (w && w.on && !w.done && G.left < 3900) wheelDone(); } if (!G.paused && G.dur && G.left > 0) { G.left -= dt; if (G.left <= 0) { G.left = 0; next(); } }
     if (now - lastFl > 700) { lastFl = now; flame(G.ph === 'run' ? 0 : G.ph === 'lobby' ? 0.45 : clamp((G.T[0].fire + G.T[1].fire) / 150, 0.12, 1)); }
-    hud(); flush(now); if (now - lastPing > 3000) { lastPing = now; if (G.ph !== 'lobby') save(); else { players().filter((p) => !p.bot && p.seen && Date.now() - p.seen > 40000).forEach((p) => { delete G.P[p.id]; dirty = true; }); save(); } }
+    hud(); spici(); flush(now); if (now - lastPing > 3000) { lastPing = now; if (G.ph !== 'lobby') save(); else { players().filter((p) => !p.bot && p.seen && Date.now() - p.seen > 40000).forEach((p) => { delete G.P[p.id]; dirty = true; }); save(); } }
   }
   function frame(t) {
     requestAnimationFrame(frame); if (document.hidden) return; const a = performance.now(); logic(); scene(t); fsum += performance.now() - a; if (++frames === 90) { if (fsum / 90 > 42 && slow < 3) { slow++; q *= 0.84; build(); } frames = 0; fsum = 0; }

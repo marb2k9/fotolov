@@ -18,7 +18,7 @@ const KOLONKY = [['dal', 'Na pizzu'], ['prih', 'Přihrávky'], ['vym', 'Výměny
 export function spustTV(root, tempo = 1) {
   let ul = store.get(KEY); if (!ul || !ul.G || !ul.at || Date.now() - ul.at > 20 * 60000) ul = null;
   const h = new Hra(ul && ul.G, { ven: (e) => fronta.push(e), set: store.get('pizza-nastaveni') || {}, pritomen: (p) => online(p) }), fronta = []; h.ven = (e) => fronta.push(e);
-  const start = Date.now(), videni = {}, tajnosti = (ul && ul.tj) || {}, online = (p) => p.bot || Date.now() - (videni[p.id] || start) < 13000; // po obnovení televize dostanou telefony chvilku, než se ozvou
+  const start = Date.now(), videni = {}, tajnosti = (ul && ul.tj) || {}, venku = (ul && ul.vn) || {}, online = (p) => p.bot || Date.now() - (videni[p.id] || start) < 13000; // po obnovení televize dostanou telefony chvilku, než se ozvou
   const boti = new Boti(h, Math.random, (p) => !p.bot && Date.now() - (videni[p.id] || start) > 20000);
   const link = new URL(location.href); ['tv', 'tempo', 'hrac', 'r'].forEach((k) => link.searchParams.delete(k)); link.searchParams.set('v', VERSION); link.hash = h.G.code; const url = link.href;
   document.documentElement.classList.add('tele'); root.className = 'host';
@@ -29,7 +29,7 @@ export function spustTV(root, tempo = 1) {
     <div class="uvod"><h1 aria-label="Pizza Panic!">${titul}</h1><div class="lkarta"><div class="qr"></div><div><p class="velke">Naskenujte kód telefonem</p><p>Kdo skenovat nemůže, otevře<br><b class="adr"></b><br>a napíše PIN</p><p class="pin">${h.G.code}</p></div></div><p class="stav"></p></div>
     <div class="panel" hidden></div><div class="pripr" hidden></div><div class="bublina" hidden></div><div class="hlas" hidden></div><div class="poplach"></div><div class="plave"></div>
     <div class="tlac"><button class="go" type="button">Začít hru</button><button class="dopl" type="button">Doplnit počítačem</button><button class="zv" type="button">Zapnout zvuk a celou obrazovku</button></div>
-    <p class="ver">Verze ${VERSION}</p><p class="sit" hidden></p><div class="roh"><button class="zv2" type="button" aria-label="Zapnout zvuk">${ICO.ucho}</button><button class="poh" type="button" aria-label="Rekordy">${ICO.pohar}</button><button class="pz" type="button" aria-label="Pauza">${ICO.pauza}</button><button class="oz" type="button" aria-label="Nastavení">${ICO.ozub}</button></div>
+    <p class="ver">Verze ${VERSION}</p><p class="sit" hidden></p><div class="roh"><button class="zv2" type="button" aria-label="Zapnout zvuk">${ICO.ucho}</button><button class="poh" type="button" aria-label="Rekordy">${ICO.pohar}</button><button class="pz" type="button" aria-label="Pauza">${ICO.pauza}</button><button class="dum" type="button" aria-label="Zpět na výběr her">${ICO.dum}</button><button class="oz" type="button" aria-label="Nastavení">${ICO.ozub}</button></div>
     <div class="zaves" hidden><div class="okno" role="dialog"></div></div></div>`;
   const $ = (s) => root.querySelector(s), jmena = [...root.querySelectorAll('.jm')], S = vytvorScenu($('#s3')); if (!S) root.classList.add('bez3d');
   { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); const Z = 12, k = el('canvas', { width: (n + 6) * Z, height: (n + 6) * Z, role: 'img', 'aria-label': 'QR kód pro připojení' }), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#1b0d08'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect((x + 3) * Z, (y + 3) * Z, Z, Z); $('.qr').append(k); // plátno tmavý režim televize neobrátí
@@ -42,6 +42,7 @@ export function spustTV(root, tempo = 1) {
   const vedouci = () => { const on = vsichni().filter((p) => !p.bot && online(p)).sort((a, b) => a.n - b.n), b = kdo(h.G.boss); if (b && !b.bot && online(b)) return b.id; const x = on.find((p) => p.lv === 2) || on[0]; return x ? x.id : null; };
   function zprava(m) {
     if (!m || m.t !== 'b' || typeof m.id !== 'string' || !/^[a-z0-9]{6,24}$/.test(m.id) || !m.me || typeof m.tj !== 'string') return; const now = Date.now(), me = m.me; if (tajnosti[m.id] && tajnosti[m.id] !== m.tj) return;
+    if (venku[m.id]) { if (m.zn !== venku[m.id]) { if (net) net.sendTo(m.id, m.tj, { t: 'ven', k: venku[m.id] }); return; } delete venku[m.id]; } // vyhozený se vrátí, až sám ťukne
     const nm = String(me.nm || 'Kuchař').slice(0, 12), av = jePostava(me.av) ? me.av : 'liska', lv = clamp(me.lv | 0, 0, 2), p = h.pripoj({ id: m.id, nm, av, lv }); if (!p) { if (net) net.sendTo(m.id, m.tj, { t: 'plno' }); return; }
     tajnosti[m.id] = m.tj; if (!online(p)) h.dirty = true; videni[p.id] = now; for (const e of Array.isArray(m.ev) ? m.ev.slice(0, 40) : []) if (e && e.n > p.a) { const q = kdo(p.id); q.a = e.n; h.dirty = true; if (e.k === 'odejit') { if (h.G.ph === 'lobby') h.odpoj(p.id); return; } h.prikaz(p.id, e); if (e.k === 'set') store.set('pizza-nastaveni', h.G.set); }
   }
@@ -81,6 +82,7 @@ export function spustTV(root, tempo = 1) {
     krabice: (e) => { const i = sed(e.p), k = R.KRABICE[e.co]; sfx('krabice'); hlas(`${j(e.p)} otevírá krabici: <b>${k.n}!</b>`); if (S) { S.nalada(i, 'radost', 1200); S.jiskry(S.uHlavy(i), 26, ['#ffc93c', '#e5484d', '#2f86e0', '#25a35a']); } if (e.co === 'prd') setTimeout(() => { sfx('prd'); [0, 1, 2, 3].forEach((q) => { if (q !== i && S) { S.pufni(S.uHlavy(q), '#a9d14a', 5, 1.5); S.nalada(q, 'smutny', 1900); } }); }, 500); if (e.co === 'kolotoc' && S) { const H = vsichni(); H.forEach((p, q) => S.poslat(p.seat, H[(q + 1) % H.length].seat, 'karta', { cekej: 200 + q * 90 })); } },
     nova: (e) => { if (S) S.zvenku(sed(e.p), 'karta', { z: 0.8, d: 700 }); },
     ok: (e) => { priprava(); if (e.v) { sfx('bod'); if (S) S.nalada(sed(e.p), 'radost', 1300); } }, strana: () => { pravidla(); sfx('vyber'); }, pripraveni: () => { priprava(); sfx('hotovo'); hlas('<b>Všichni připraveni. Jdeme vařit!</b>', 1700); },
+    vyhozen: (e) => { if (!e.bot) { venku[e.p] = 1 + Math.floor(Math.random() * 1e9); if (net && tajnosti[e.p]) net.sendTo(e.p, tajnosti[e.p], { t: 'ven', k: venku[e.p] }); delete videni[e.p]; } scena(); lobby(); sfx('ne'); hlas(e.za ? `<b>${esc(e.nm)}</b> už nehraje. Místo něj vaří <b>${e.za}</b>.` : `<b>${esc(e.nm)}</b> už nehraje. Místo je volné.`, 3200); },
     pauza: () => { ukazPauzu(); hudbaDle(); }, faze: (e) => faze(e.ph),
   };
   const zena = (id) => (['flitry', 'holka', 'marbi', 'liska', 'sova'].includes(kdo(id) && kdo(id).av) ? 'a' : ''); // ubránil / ubránila
@@ -143,7 +145,7 @@ export function spustTV(root, tempo = 1) {
   function jmenovky() {
     const G = h.G, lob = G.ph === 'lobby'; $('.jmena').hidden = !(lob || G.ph === 'cook' || G.ph === 'end'); if ($('.jmena').hidden) return;
     for (let i = 0; i < 4; i++) { const p = vsichni().find((x) => x.seat === i), n = jmena[i], k = p ? [p.nm, p.pts, p.hand.length, p.sh > 0, p.tg > 0, online(p), G.ph, p.av].join() : 'nic' + G.ph;
-      if (klic[i] !== k) { klic[i] = k; n.className = 'jm' + (p ? '' : ' volne') + (p && !online(p) ? ' pryc' : ''); n.w = 0; n.innerHTML = p ? `${S ? '' : hl(p)}<b>${esc(p.nm)}</b>${lob ? (p.bot ? '<span>počítač</span>' : online(p) ? '' : '<span>odpojený telefon</span>') : G.ph === 'end' ? `<span>${p.pts} ${pl(p.pts, 'bod', 'body', 'bodů')}</span>` : `<span>${p.pts}</span><i class="ik">${ICO.karta}</i><span>${p.hand.length}</span>${!online(p) ? '<small>hraje počítač</small>' : ''}`}` : lob ? '<b>Volné místo</b>' : ''; }
+      if (klic[i] !== k) { klic[i] = k; n.className = 'jm' + (p ? '' : ' volne') + (p && !online(p) ? ' pryc' : ''); n.w = 0; n.innerHTML = p ? `${S ? '' : hl(p)}<b>${esc(p.nm)}</b>${lob ? (p.bot ? '<span>počítač</span>' : online(p) ? '' : '<span>odpojený</span>') : G.ph === 'end' ? `<span>${p.pts} ${pl(p.pts, 'bod', 'body', 'bodů')}</span>` : `<span>${p.pts}</span><i class="ik">${ICO.karta}</i><span>${p.hand.length}</span>${!online(p) ? '<small>hraje počítač</small>' : ''}`}${!p.bot && !online(p) ? `<button type="button" class="ven" data-id="${p.id}" aria-label="Vyhodit">✕</button>` : ''}` : lob ? '<b>Volné místo</b>' : ''; }
       const [x, y] = misto(i, G.ph === 'end' ? 4.1 : p && (i === 1 || i === 2) && G.ph === 'cook' ? 0.35 : lob ? 0.2 : -0.28, 0.3); if (!n.w) n.w = n.offsetWidth / 2; const px = clamp(x * innerWidth, n.w + 12, innerWidth - n.w - (i === 3 && G.ph !== 'end' ? innerWidth * 0.058 : 12)); const tr = `translate(-50%,0) translate(${px.toFixed(1)}px,${(Math.min(0.9, y) * innerHeight).toFixed(1)}px)`; if (n.tr !== tr) { n.tr = tr; n.style.transform = tr; } }
   }
   let pip = 0;
@@ -172,13 +174,18 @@ export function spustTV(root, tempo = 1) {
       el('div', { class: 'radek' }, el('button', { type: 'button', onclick: full }, 'Celá obrazovka'), hr ? el('button', { type: 'button', onclick: () => { nasta = false; h.pauza(false); h.doLobby(); zavri(); } }, 'Ukončit hru a na úvod') : '', el('button', { type: 'button', onclick: forceFresh }, `Načíst nejnovější verzi (teď běží ${VERSION})`)), el('button', { type: 'button', class: 'hlavni', onclick: zavri }, 'Zavřít')); zav.hidden = false; okno.querySelector('.hlavni').focus();
   }
   function rekordy() { if (co === 'rek') return zavri(); const hr = !['lobby', 'end'].includes(h.G.ph); if (hr) return; co = 'rek'; okno.replaceChildren(el('h2', {}, 'Nejlepší pizzerie a kuchaři'), el('div', { html: Rek.html(obrazek, esc) }), el('button', { type: 'button', class: 'hlavni', onclick: zavri }, 'Zavřít')); zav.hidden = false; okno.querySelector('.hlavni').focus(); }
-  $('.oz').onclick = nastaveni; $('.poh').onclick = rekordy; $('.pz').onclick = () => h.pauza(); $('.zv').onclick = $('.zv2').onclick = full; $('.go').onclick = () => { unlock(); if (h.G.ph === 'end') h.start(); else h.start(); }; $('.dopl').onclick = () => { if (vsichni().length < 4) h.doplnit(); else vsichni().filter((p) => p.bot).forEach((p) => h.odpoj(p.id)); scena(); lobby(); };
+  // domeček: zpátky na stránku s ikonami všech her. Rozehraná hra se nejdřív zeptá.
+  const naRozcesti = () => { if (!['lobby', 'end'].includes(h.G.ph)) { h.G.pz = false; h.doLobby(); } store.set(KEY, { G: h.G, tj: tajnosti, vn: venku, at: Date.now() }); location.replace(new URL('../hry/', location.href.split(/[?#]/)[0]).href); };
+  function odejit() { if (['lobby', 'end'].includes(h.G.ph)) return naRozcesti(); if (co === 'nast') return zavri(); if (!h.G.pz) { nasta = true; h.pauza(true); } co = 'nast'; okno.replaceChildren(el('h2', {}, 'Odejít na výběr her?'), el('p', { class: 'ptam' }, 'Rozehraná hra tím skončí.'), el('button', { type: 'button', class: 'hlavni', onclick: zavri }, 'Hrát dál'), el('button', { type: 'button', class: 'ven', onclick: naRozcesti }, 'Odejít')); zav.hidden = false; okno.querySelector('.hlavni').focus(); }
+  $('.dum').onclick = odejit; $('.oz').onclick = nastaveni; $('.poh').onclick = rekordy; $('.pz').onclick = () => h.pauza(); $('.zv').onclick = $('.zv2').onclick = full; $('.go').onclick = () => { unlock(); if (h.G.ph === 'end') h.start(); else h.start(); }; $('.dopl').onclick = () => { if (vsichni().length < 4) h.doplnit(); else vsichni().filter((p) => p.bot).forEach((p) => h.odpoj(p.id)); scena(); lobby(); };
+  $('.jmena').onclick = (e) => { const b = e.target.closest('.ven'); if (b) h.vyhod(b.dataset.id); };
   addEventListener('keydown', (e) => { if (h.G.ph === 'how' && !co && /^Arrow(Left|Right)$/.test(e.key)) h.strana((h.G.str || 0) + (e.key === 'ArrowRight' ? 1 : -1)); if (e.key === 'Escape' && co && co !== 'pauza') zavri(); }); autoUnlock(); const nespi = bdi(); nespi();
 
   // ---------- hlavní smyčka ----------
   let posled = Date.now(), ulozeno = 0; const krok = () => {
     const now = Date.now(), dt = clamp(now - posled, 0, 1000); posled = now; h.tik(dt * tempo); boti.tik(dt * tempo); while (fronta.length) { const e = fronta.shift(); if (U[e.t]) { try { U[e.t](e); } catch (x) { console.error(e.t, x); } } }
-    miaKrok(dt * tempo); if (h.G.ph === 'how') priprava(); lobbyK(); bezi(); odesli(now); if (now - ulozeno > 1000) { ulozeno = now; store.set(KEY, { G: h.G, tj: tajnosti, at: now }); }
+    miaKrok(dt * tempo); if (h.G.ph === 'how') priprava(); lobbyK(); bezi(); if (h.G.ph === 'lobby') vsichni().filter((p) => !p.bot && now - (videni[p.id] || start) > 40000).forEach((p) => { h.odpoj(p.id); scena(); lobby(); }); /* kdo v úvodu zmizel, uvolní místo; po návratu se připojí sám */
+    odesli(now); if (now - ulozeno > 1000) { ulozeno = now; store.set(KEY, { G: h.G, tj: tajnosti, vn: venku, at: now }); }
   };
   let lk = ''; const lobbyK = () => { const k = [h.G.ph, h.G.boss, vsichni().map((p) => p.nm + p.av + p.bot).join(), running()].join(); if (k !== lk) { lk = k; lobby(); scena(); if (running()) hudbaDle(); } };
   setInterval(krok, 90);

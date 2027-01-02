@@ -194,6 +194,7 @@ export function drawFire(c, x, y, v, t, glow, night) { // v = síla ohně 0–10
 // ---------- ikony (SVG) ----------
 const svg = (b) => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
 export const ICON = {
+  house: svg('<path d="M24 5 3 23l3 3.500 3-2.500v18h11V30h8v12h11V24l3 2.500 3-3.500-7-6V8h-6v4z" fill="currentColor"/>'),
   wood: svg('<path d="M6 31 33 15l8 8-27 17z" fill="#7a4a2c"/><path d="m6 31 27-16 3 3L9 34z" fill="#a46a40"/><ellipse cx="10.500" cy="35.500" rx="6" ry="6.800" fill="#f0c48d"/><ellipse cx="10.500" cy="35.500" rx="3" ry="3.600" fill="none" stroke="#a46a40" stroke-width="1.600"/><path d="M28 18c0-7 4-9 8-10-1 5-3 8-8 10z" fill="#5aa84c"/>'),
   food: svg('<path d="M8 24h32l-4 16H12z" fill="#b9783f"/><path d="M8 24h32l-1 5H9z" fill="#d99a58"/><path d="M12 24C13 7 35 7 36 24" fill="none" stroke="#8a5429" stroke-width="3"/><circle cx="16" cy="21" r="5" fill="#3f63c9"/><circle cx="25" cy="19" r="5.500" fill="#d93a4a"/><circle cx="33" cy="22" r="4.500" fill="#3f63c9"/><circle cx="23.500" cy="17" r="1.500" fill="#fff"/>'),
   track: svg('<ellipse cx="24" cy="31" rx="10" ry="8.500" fill="currentColor"/><ellipse cx="10.500" cy="22" rx="4.500" ry="6" fill="currentColor"/><ellipse cx="19" cy="13.500" rx="4.600" ry="6.500" fill="currentColor"/><ellipse cx="29" cy="13.500" rx="4.600" ry="6.500" fill="currentColor"/><ellipse cx="37.500" cy="22" rx="4.500" ry="6" fill="currentColor"/>'),

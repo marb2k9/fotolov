@@ -25,7 +25,7 @@ export class Hra {
   pripoj({ id, nm, av, lv, bot }) {
     const G = this.G; let p = this.kdo(id);
     if (!p) {
-      const obs = this.hraci().map((x) => x.seat), B = this.hraci().filter((x) => x.bot).pop(); let seat = [0, 1, 2, 3].find((i) => !obs.includes(i));
+      const obs = this.hraci().map((x) => x.seat), B = this.hraci().filter((x) => x.bot).pop() || this.hraci().find((x) => !x.bot && !this.pritomen(x)); let seat = [0, 1, 2, 3].find((i) => !obs.includes(i));
       if (seat === undefined && !bot && B) { if (G.ph === 'lobby' || G.ph === 'end') { seat = B.seat; this.odpoj(B.id); } else return this.prevezmi(B, { id, nm, av, lv }); } // člověk vystřídá počítač
       if (seat === undefined) return null;
       p = G.P[id] = { id, seat, bot: !!bot, n: G.poradi++, a: 0, pts: 0, hand: [], chi: R.CHILLI.start, mis: null, sh: 0, tg: 0, sm: 0, box: null, mv: 0, off: 0, log: [], rp: {}, st: { dal: 0, chtel: 0, prih: 0, vym: 0, krad: 0, hv: 0, uk: 0, smr: 0 } };
@@ -36,6 +36,12 @@ export class Hra {
   }
   prevezmi(b, { id, nm, av, lv }) { // rozehraná hra: suroviny, body i úkoly po počítači zdědí nový hráč
     this.G = JSON.parse(JSON.stringify(this.G).split(JSON.stringify(b.id)).join(JSON.stringify(id))); const p = this.G.P[id]; Object.assign(p, { nm, av, lv, bot: false, ok: false, a: 0, n: this.G.poradi++ }); this.ev('join', { p: id }); return p;
+  }
+  // vedoucí vyhodí hráče: v úvodu se místo uvolní, v rozehrané hře za něj pokračuje počítač se vším, co měl
+  vyhod(id) {
+    const G = this.G, p = this.kdo(id), nm = p && p.nm; if (!p) return 'neni'; let za = ''; if (G.ph === 'lobby' || G.ph === 'end') this.odpoj(id);
+    else { const d = p.bot ? null : BOTI.find((b) => !this.kdo('bot-' + b.av)); if (!d) return 'neni'; this.prevezmi(p, { id: 'bot-' + d.av, nm: d.nm, av: d.av, lv: 1 }); Object.assign(this.kdo('bot-' + d.av), { bot: true, ok: true }); za = d.nm; }
+    this.ev('vyhozen', { p: id, nm, za, bot: id.startsWith('bot-') }); return null;
   }
   odpoj(id) { delete this.G.P[id]; this.G.off = this.G.off.filter((o) => o.od !== id && o.ko !== id); this.dirty = true; }
 
@@ -174,6 +180,7 @@ const PRIKAZY = {
   strana(h, p, e) { if (h.G.boss !== p.id) return 'vede'; h.strana(h.G.str + (e.v > 0 ? 1 : -1)); return null; },
   pauza(h, p) { if (h.G.boss !== p.id) return 'vede'; h.pauza(); return null; },
   znovu(h, p) { if (h.G.boss !== p.id) return 'vede'; h.doLobby(); return null; },
+  vyhod(h, p, e) { if (h.G.boss !== p.id || e.id === p.id) return 'vede'; return h.vyhod(String(e.id)); },
   vest(h, p) { h.G.boss = p.id; h.dirty = true; return null; },
   bot(h, p, e) { if (h.G.boss !== p.id) return 'vede'; h.bot(!!e.v); return null; },
   doplnit(h, p) { if (h.G.boss !== p.id) return 'vede'; h.doplnit(); return null; },

@@ -25,7 +25,7 @@ export class Hra {
   pripoj({ id, nm, av, lv, bot }) {
     const G = this.G; let p = this.kdo(id);
     if (!p) {
-      const obs = this.hraci().map((x) => x.seat), B = this.hraci().filter((x) => x.bot).pop(); let seat = [0, 1, 2, 3].find((i) => !obs.includes(i));
+      const obs = this.hraci().map((x) => x.seat), B = this.hraci().filter((x) => x.bot).pop() || this.hraci().find((x) => !x.bot && !this.pritomen(x)); let seat = [0, 1, 2, 3].find((i) => !obs.includes(i));
       if (seat === undefined && !bot && B) { if (G.ph === 'lobby' || G.ph === 'konec') { seat = B.seat; this.odpoj(B.id); } else return this.prevezmi(B, { id, nm, av, lv }); }
       if (seat === undefined) return null; p = G.P[id] = { id, seat, bot: !!bot, n: G.poradi++, a: 0, log: [] }; this.cisty(p); this.ev('join', { p: id });
     }
@@ -33,6 +33,12 @@ export class Hra {
   }
   cisty(p) { Object.assign(p, { pts: 0, inv: [], role: null, tahy: R.TAHU, veto: 1, vzal: 0, um: false, sken: null, hot: false, ok: false, bub: null, bubP: 0, mg: null, zas: null, saz: {}, hlas: null, rp: {}, log: [], st: { dil: 0, vym: 0, dar: 0, veto: 0, saz: 0, mini: 0, zlom: 0 } }); }
   prevezmi(b, { id, nm, av, lv }) { this.G = JSON.parse(JSON.stringify(this.G).split(JSON.stringify(b.id)).join(JSON.stringify(id))); const p = this.G.P[id]; Object.assign(p, { nm, av, lv, bot: false, ok: false, hot: false, a: 0, n: this.G.poradi++ }); this.ev('join', { p: id }); return p; }
+  // vedoucí vyhodí hráče: v úvodu se místo uvolní, v rozehrané hře za něj pokračuje počítač se vším, co měl
+  vyhod(id) {
+    const G = this.G, p = this.kdo(id), nm = p && p.nm; if (!p) return 'neni'; let za = ''; if (G.ph === 'lobby' || G.ph === 'konec') this.odpoj(id);
+    else { const d = p.bot ? null : BOTI.find((b) => !this.kdo('bot-' + b.av)); if (!d) return 'neni'; this.prevezmi(p, { id: 'bot-' + d.av, nm: d.nm, av: d.av, lv: 1 }); Object.assign(this.kdo('bot-' + d.av), { bot: true, ok: true }); za = d.nm; }
+    this.ev('vyhozen', { p: id, nm, za, bot: id.startsWith('bot-') }); return null;
+  }
   odpoj(id) { delete this.G.P[id]; this.dirty = true; }
   lide() { return this.hraci().filter((p) => !p.bot && this.pritomen(p)); }
 
@@ -135,6 +141,7 @@ const PRIKAZY = {
   dal(h, p) { if (h.G.boss !== p.id) return 'vede'; if (h.G.ph === 'pravidla') h.dal(); return null; },
   pauza(h, p) { if (h.G.boss !== p.id) return 'vede'; h.pauza(); return null; },
   znovu(h, p) { if (h.G.boss !== p.id) return 'vede'; h.doLobby(); return null; },
+  vyhod(h, p, e) { if (h.G.boss !== p.id || e.id === p.id) return 'vede'; return h.vyhod(String(e.id)); },
   vest(h, p) { h.G.boss = p.id; h.dirty = true; return null; },
   bot(h, p, e) { if (h.G.boss !== p.id) return 'vede'; h.bot(!!e.v); return null; }, doplnit(h, p) { if (h.G.boss !== p.id) return 'vede'; h.doplnit(); return null; },
 };

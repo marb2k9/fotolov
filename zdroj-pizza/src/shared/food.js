@@ -41,6 +41,7 @@ export const ICO = {
   tajne: svg(p('M10 24h76v50c0 4-3 6-6 6H16c-4 0-6-2-6-6Z', '#f3e0bb') + p('M10 26 48 56 86 26v-2c0-4-2-6-6-6H16c-4 0-6 2-6 6Z', '#e2c48d') + kol([[48, 54, 12]], '#c42f34') + `<text x="48" y="61" text-anchor="middle" font-size="19" font-weight="900" fill="#ffd8d0" font-family="sans-serif">?</text>`),
   smrad: svg(`<g fill="#a9d14a"><circle cx="48" cy="54" r="24"/><circle cx="24" cy="62" r="18"/><circle cx="72" cy="62" r="18"/><circle cx="36" cy="34" r="16"/><circle cx="62" cy="32" r="14"/></g><circle cx="40" cy="48" r="10" fill="#cfea86"/>`),
   ucho: svg(p('M12 36h16l22-18v60L28 60H12Z', 'currentColor') + p('M62 34c8 8 8 20 0 28M72 24c14 14 14 34 0 48', 'none', 'stroke="currentColor" stroke-width="7" stroke-linecap="round"')),
+  dum: svg('<path d="M48 10 6 46l6 7 6-5v36h22V60h16v24h22V48l6 5 6-7-14-12V16H64v8Z" fill="currentColor"/>'),
   ozub: svg(p('M41 8h14l2.400 10.800 7.600 3.200 9.400-6 10 10-6 9.400 3.200 7.600L92 45.400v14L81.600 61.800l-3.200 7.600 6 9.400-10 10-9.400-6-7.600 3.200L55 96H41l-2.400-10-7.600-3.200-9.400 6-10-10 6-9.400-3.200-7.600L4 59.400v-14L14.400 43l3.200-7.600-6-9.400 10-10 9.400 6 7.600-3.200Z', 'currentColor', 'transform="translate(0 -4)"') + `<circle cx="48" cy="48" r="15" fill="#fff6e3"/>`),
   pauza: svg(p('M24 16h18v64H24zM54 16h18v64H54z', 'currentColor')), hraj: svg(p('M26 14l54 34-54 34z', 'currentColor')),
   pohar: svg(p('M26 12h44v12h14c0 18-8 28-20 30-4 8-8 10-12 12v10h14v10H30V76h14V66c-4-2-8-4-12-12C20 52 12 42 12 24h14z', 'currentColor')),

@@ -20,10 +20,10 @@ export function zadejPin(root, tv) {
 export function spustTelefon(root, code) {
   let id = store.get('pizza-id'); if (!id) { id = nahodne(12); store.set('pizza-id', id); } let tj = store.get('pizza-tajne'); if (!tj) { tj = nahodne(20); store.set('pizza-tajne', tj); }
   const karta = new URLSearchParams(location.search).get('hrac'); if (karta) id += karta.replace(/[^a-z0-9]/g, '').slice(0, 4); // dvě karty v jednom telefonu = dva hráči
-  const PK = 'pizza-ja' + (karta || ''), stary = store.get('hejkal-ja'); let me = store.get(PK), vim = false, S = null, P = null, at = 0, pAt = 0, got = 0, net = null, spoj = false, out = [], lastN = 0, lastS = 0, ob = '', vyb = null, rezim = null, pryc = new Set(), vidLog = 0, prvni = true, mg = null, plno = false;
+  const PK = 'pizza-ja' + (karta || ''), stary = store.get('hejkal-ja'); let me = store.get(PK), vim = false, S = null, P = null, at = 0, pAt = 0, got = 0, net = null, spoj = false, out = [], lastN = 0, lastS = 0, ob = '', vyb = null, rezim = null, pryc = new Set(), vidLog = 0, prvni = true, mg = null, plno = false, ven = 0, zn = 0;
   root.className = 'tel'; document.documentElement.style.background = '#fff6e3'; document.body.style.background = '#fff6e3'; autoUnlock(); const nespi = bdi(() => posli());
   const pruh = el('p', { class: 'pruh', hidden: true, role: 'status' }, 'Hledám televizi…'), main = el('main'), tosty = el('div', { class: 'tosty', 'aria-live': 'polite' }); root.replaceChildren(pruh, main, tosty);
-  const posli = () => { if (!net || !vim) return; lastS = Date.now(); net.send({ t: 'b', id, tj, me: { nm: me.nm, av: me.av, lv: me.lv }, ev: out.slice(0, 30) }); };
+  const posli = () => { if (!net || !vim) return; lastS = Date.now(); net.send({ t: 'b', id, tj, zn: zn || undefined, me: { nm: me.nm, av: me.av, lv: me.lv }, ev: out.slice(0, 30) }); };
   const ev = (k, x) => { lastN = Math.max(lastN + 1, Date.now()); if (k === 'mini') out = out.filter((e) => e.k !== 'mini'); out.push({ n: lastN, k, ...x }); posli(); return lastN; };
   const ja = () => (S ? S.P.find((p) => p.id === id) : null), jm = (x) => { const p = S && S.P.find((q) => q.id === x); return p ? p.nm : 'Někdo'; }, zbyva = () => (S ? (S.pz ? S.rem : Math.max(0, S.rem - (Date.now() - at))) : 0), vedu = () => S && S.lead === id;
   const druzi = () => S.P.filter((p) => p.id !== id), barva = (s) => `--c:${R.BARVY[s].c};--l:${R.BARVY[s].l};--d:${R.BARVY[s].d}`, hlava = (p, px = 150) => el('img', { class: 'hl', style: `--c:${R.BARVY[p.s].c}`, src: obrazek(p.av, p.s, px, { hlava: true }), alt: '' });
@@ -31,8 +31,9 @@ export function spustTelefon(root, code) {
   const im = (k) => `<i class="ik">${FOOD[k] || ICO[k]}</i>`, esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), B = (x) => `<b>${esc(jm(x))}</b>`;
   setInterval(() => { if (vim && Date.now() - lastS > (out.length ? 800 : 3500)) posli(); const bez = vim && (!spoj || Date.now() - got > 9000); if (pruh.hidden === bez) pruh.hidden = !bez; cas(); }, 200);
   joinRoom(code, 'hrac', (m) => {
-    if (!m) return; if (m.t === 'plno') { if (!plno) { plno = true; ob = ''; kresli(); } return; }
-    if (m.t === 's') { got = at = Date.now(); if (m.ver && newer(m.ver, VERSION) && goTo(m.ver)) return; S = m; const p = ja(); if (p) { plno = false; out = out.filter((e) => e.n > p.a); if (!vim && me) { vim = true; nespi(); posli(); } } kresli(); }
+    if (!m) return; if (m.t === 'ven') { if (m.k === zn || ven === m.k) return; ven = m.k; vim = false; plno = false; out = []; S = S || null; ob = 'ven'; vyhozen(); return; }
+    if (m.t === 'plno') { if (!plno) { plno = true; ob = ''; kresli(); } return; }
+    if (m.t === 's') { got = at = Date.now(); if (m.ver && newer(m.ver, VERSION) && goTo(m.ver)) return; S = m; const p = ja(); if (p) { plno = false; out = out.filter((e) => e.n > p.a); if (!vim && me && !ven) { vim = true; nespi(); posli(); } } kresli(); }
     if (m.t === 'p') { pAt = Date.now(); P = m; out = out.filter((e) => e.n > m.a); pryc = new Set([...pryc].filter((c) => m.hand.some((x) => x[0] === c) && out.some((e) => e.c === c))); zpravy(); kresli(); }
   }, (n) => { spoj = n > 0; if (spoj) posli(); }, { id, tajne: tj }).then((x) => { net = x; posli(); });
 
@@ -55,7 +56,7 @@ export function spustTelefon(root, code) {
     ob = key; main.className = 'strana lobby'; if (!p) { text({ h: 'Otvírám dveře kuchyně…' }); return; }
     main.replaceChildren(el('div', { class: 'kdojsem', style: barva(p.s) }, el('img', { src: obrazek(me.av, p.s, 260), alt: '' }), el('div', {}, el('h1', {}, me.nm), el('button', { type: 'button', class: 'maly', onclick: profil }, 'Změnit postavu'))), el('h2', {}, 'Kdo vaří'), sedadla(), v ? vedeni() : el('p', { class: 'ceka' }, S.lead ? `Hru spustí ${jm(S.lead)}.` : 'Čekáme…'), v ? '' : el('button', { type: 'button', class: 'odkaz', onclick: () => ev('vest') }, 'Chci hru vést já')); srovnej();
   }
-  const sedadla = () => el('div', { class: 'sedadla' }, [0, 1, 2, 3].map((i) => { const q = S.P.find((x) => x.s === i); return el('div', { class: q ? (q.on ? '' : 'spi') : 'volno', style: barva(i) }, q ? hlava(q) : el('span', { class: 'otaznik' }, '?'), el('b', {}, q ? q.nm : 'Volno'), q && q.bot ? el('small', {}, 'počítač') : ''); }));
+  const sedadla = () => el('div', { class: 'sedadla' }, [0, 1, 2, 3].map((i) => { const q = S.P.find((x) => x.s === i); return el('div', { class: q ? (q.on ? '' : 'spi') : 'volno', style: barva(i) }, q ? hlava(q) : el('span', { class: 'otaznik' }, '?'), el('b', {}, q ? q.nm : 'Volno'), q && q.bot ? el('small', {}, 'počítač') : q && !q.on ? el('small', {}, 'odpojený') : '', q && q.id !== id && vedu() ? el('button', { type: 'button', class: 'ven', 'aria-label': 'Vyhodit ' + q.nm, onclick: (e) => { const b = e.currentTarget; if (q.on && !q.bot && !b.classList.contains('jiste')) { b.classList.add('jiste'); b.textContent = 'Vyhodit?'; setTimeout(() => { b.classList.remove('jiste'); b.textContent = '✕'; }, 3000); return; } ev('vyhod', { id: q.id }); sfx('tuk'); } }, '✕') : ''); }));
   const srovnej = () => { const n = S.P.length, go = main.querySelector('.go'); if (go) { go.disabled = n !== 4; main.querySelector('.podgo').textContent = n === 4 ? '' : `${n === 3 ? 'Chybí jeden kuchař' : `Chybí ${4 - n} kuchaři`}. Počkejte na ${n === 3 ? 'něj' : 'ně'}, nebo ${n === 3 ? 'ho' : 'je'} doplňte počítačem.`; const a = main.querySelector('.pridej'), b = main.querySelector('.uber'); a.disabled = n >= 4; b.disabled = !S.P.some((x) => x.bot); } if (!out.some((e) => e.k === 'set')) main.querySelectorAll('.volby [data-k]').forEach((b) => b.setAttribute('aria-pressed', String(JSON.stringify(S.set[b.dataset.k]) === b.dataset.v))); };
   function vedeni() {
     const set = (v) => { Object.assign(S.set, v); ev('set', { v }); }, vol = (t, k, a) => el('div', { class: 'radek' }, el('h2', {}, t), el('div', { class: 'volby' }, a.map(([v, n]) => el('button', { type: 'button', 'data-k': k, 'data-v': JSON.stringify(v), 'aria-pressed': String(S.set[k] === v), onclick: (e) => { e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); set({ [k]: v }); } }, n))));
@@ -148,7 +149,9 @@ export function spustTelefon(root, code) {
   // ---------- ostatní obrazovky ----------
   const RADKY = [['dal', 'Suroviny na pizze'], ['prih', 'Přihrávky'], ['vym', 'Výměny'], ['mini', 'Minihra'], ['tip', 'Spropitné'], ['ukol', 'Tajný úkol'], ['fuj', 'Smradlavé věci']];
   const dal = (t) => (vedu() ? [el('button', { type: 'button', class: 'hlavni', onclick: (e) => { e.currentTarget.disabled = true; ev('dal'); } }, t)] : []);
+  const vyhozen = () => text({ h: 'Hraje se bez tebe', p: 'Vedoucí tě ze hry odpojil. Když budeš chtít zpátky, ťukni.', dal: [el('button', { type: 'button', class: 'hlavni', onclick: () => { zn = ven; ven = 0; vim = true; ob = ''; posli(); kresli(); } }, 'Vrátit se do hry')] });
   function kresli() {
+    if (ven) return;
     if (ob === 'profil' && vim && S && S.ph !== 'lobby') ob = '';
     if (!me || (ob === 'profil' && vim)) return ob === 'profil' ? undefined : profil(); if (!vim) return ob === 'profil' ? undefined : profil(); if (plno) { if (ob !== 'plno') { ob = 'plno'; text({ h: 'Kuchyň je plná', p: 'Už vaří čtyři kuchaři. Koukej na televizi a fandi!', dal: [el('button', { type: 'button', class: 'hlavni', onclick: () => { plno = false; ob = ''; posli(); kresli(); } }, 'Zkusit znovu')] }); } return; }
     if (!S) { if (ob !== 'hledam') { ob = 'hledam'; text({ h: 'Hledám kuchyň…', p: 'Televize musí být zapnutá a na ní spuštěná hra.' }); } return; } const p = ja(); root.classList.toggle('pauza', !!S.pz);

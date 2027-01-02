@@ -31,7 +31,7 @@ export function startPhone(root, code) {
   document.addEventListener('visibilitychange', () => { wake(); if (!document.hidden) send(); });
   let B = Fame.load(); // kopie síně slávy, aby se neztratila s televizí
   function onBoard(b) { b = Fame.clean(b); if (!Fame.has(b) && b.f !== B.f) { if (Fame.has(B) && b.ep === 0) net.send({ t: 'brd', b: B }); return; } const tv = Fame.sign(b); B = b.f === B.f ? Fame.merge(B, b) : b; Fame.save(B); if (Fame.sign(B) !== tv) net.send({ t: 'brd', b: B }); const f = main.querySelector('.famebox'); if (f) f.replaceWith(famebox(f.open)); }
-  const send = () => { if (!net || !joined) return; lastSend = Date.now(); net.send({ t: 'b', id, me: { nm: me.nm, av: me.av, lv: me.lv, team: me.team }, bs: Fame.sign(B) + B.f, ev: out.slice(0, 40) }); };
+  let ven = 0, zn = 0; const send = () => { if (!net || !joined) return; lastSend = Date.now(); net.send({ t: 'b', id, zn: zn || undefined, me: { nm: me.nm, av: me.av, lv: me.lv, team: me.team }, bs: Fame.sign(B) + B.f, ev: out.slice(0, 40) }); };
   const ev = (k, x) => { lastN = Math.max(lastN + 1, Date.now()); if (k === 'tap') out = out.filter((e) => e.k !== 'tap'); out.push({ n: lastN, k, ...x }); send(); };
   const mine = () => (S ? S.P.find((p) => p.id === id) : null);
   const rem = () => (S ? (S.pz ? S.rem : Math.max(0, S.rem - (Date.now() - at))) : 0);
@@ -41,7 +41,7 @@ export function startPhone(root, code) {
   root.replaceChildren(bar, main);
   joinRoom(code, 'hrac', (m) => {
     if (m && m.t === 'brd') return onBoard(m.b);
-    if (!m || m.t !== 's') return; got = Date.now(); if (m.ver && newer(m.ver, VERSION) && goTo(m.ver)) return; S = m; at = got; if (joined) setTimeout(smell, 0); const p = mine(); if (p) { out = out.filter((e) => e.n > p.a); if (joined && p.team !== me.team && S.ph !== 'lobby' && S.ph !== 'end') { me.team = p.team; store.set(PK, me); } } render();
+    if (!m || m.t !== 's') return; got = Date.now(); if (m.ver && newer(m.ver, VERSION) && goTo(m.ver)) return; S = m; at = got; { const v = (m.vn || []).find((x) => x[0] === id); if (v && v[1] !== zn) { if (ven !== v[1]) { ven = v[1]; joined = false; out = []; vyhozen(); } return; } } if (joined) setTimeout(smell, 0); const p = mine(); if (p) { out = out.filter((e) => e.n > p.a); if (joined && p.team !== me.team && S.ph !== 'lobby' && S.ph !== 'end') { me.team = p.team; store.set(PK, me); } } render();
   }, (n) => { up = n > 0; if (up) send(); }).then((x) => { net = x; send(); });
 
   let pn = -1; // smrad od soupeřů: zakryje displej, rozežene světlušky
@@ -86,6 +86,7 @@ export function startPhone(root, code) {
     const rd = me.lv === 0 ? el('div', { class: 'row' }, el('h2', {}, 'Číst otázky nahlas'), el('div', { class: 'seg rd' }, [[true, 'Ano'], [false, 'Ne']].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(reads === v), onclick: (e) => { setReads(v); e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, t)))) : '';
     return el('div', {}, rd, el('h2', {}, 'Kdo vám bude nosit dárky?'), box);
   }
+  const vyhozen = () => { screen = 'ven'; look('Hraje se bez tebe', 'Vedoucí tě ze hry odpojil. Když budeš chtít zpátky, ťukni.', [el('button', { type: 'button', class: 'main', onclick: () => { zn = ven; ven = 0; joined = true; screen = ''; send(); render(); } }, 'Vrátit se do hry')]); };
   const paintHelp = () => main.querySelectorAll('.helpers button').forEach((b) => b.setAttribute('aria-pressed', String((S.help || [])[me.team] === b.dataset.h)));
   function lobby() {
     const p = mine(), isBoss = boss(), key = 'lobby' + isBoss + me.team;
@@ -93,7 +94,7 @@ export function startPhone(root, code) {
       screen = key; main.className = 'pad lobby';
       main.replaceChildren(el('div', { class: 'who' }, face('small'), el('div', {}, el('h1', {}, me.nm), el('p', {}, TEAM[me.team].n + ', ' + LV[me.lv][0].toLowerCase()))), el('div', { class: 'two' }, el('button', { type: 'button', onclick: () => { me.team = 1 - me.team; store.set(PK, me); root.dataset.team = me.team; send(); lobby(); } }, 'Změnit tým'), el('button', { type: 'button', onclick: profile }, 'Upravit')), el('div', { class: 'camps' }, el('div', { class: 'c0' }), el('div', { class: 'c1' })), helpers(), isBoss ? settings() : el('p', { class: 'wait' }), famebox(!isBoss), isBoss ? '' : el('button', { type: 'button', class: 'link', onclick: () => ev('boss') }, 'Chci hru vést já'));
     }
-    [0, 1].forEach((t) => { const b = main.querySelector('.camps .c' + t), names = S.P.filter((x) => x.team === t); const k = JSON.stringify(names.map((x) => [x.nm, x.on])); if (b && b.dataset.k !== k) { b.dataset.k = k; b.replaceChildren(el('b', {}, TEAM[t].n), ...(names.length ? names.map((x) => el('span', { class: x.on ? '' : 'zz' }, x.nm)) : [el('span', { class: 'zz' }, 'zatím nikdo')])); } });
+    [0, 1].forEach((t) => { const b = main.querySelector('.camps .c' + t), names = S.P.filter((x) => x.team === t); const k = JSON.stringify(names.map((x) => [x.nm, x.on, x.id])); if (b && b.dataset.k !== k) { b.dataset.k = k; b.replaceChildren(el('b', {}, TEAM[t].n), ...(names.length ? names.map((x) => el('span', { class: x.on ? '' : 'zz' }, x.nm, isBoss && x.id !== id ? el('button', { type: 'button', class: 'ven', 'aria-label': 'Vyhodit ' + x.nm, onclick: (e) => { const q = e.currentTarget; if (x.on && !x.bot && q.textContent !== 'Vyhodit?') { q.textContent = 'Vyhodit?'; setTimeout(() => { q.textContent = '✕'; }, 3000); return; } ev('vyhod', { id: x.id }); sfx('click'); } }, '✕') : '')) : [el('span', { class: 'zz' }, 'zatím nikdo')])); } });
     if (!out.some((e) => e.k === 'pom')) paintHelp(); if (!out.some((e) => e.k === 'set')) main.querySelectorAll('.seg [data-k]').forEach((b) => b.setAttribute('aria-pressed', String(JSON.stringify(S.set[b.dataset.k]) === b.dataset.v))); const L = S.P.find((x) => x.id === S.lead), w = main.querySelector('.wait'); if (w) w.textContent = L && p ? `Hru spustí ${L.nm}.` : 'Připojuji tě k ohni…';
     const ok = [0, 1].every((t) => S.P.some((x) => x.team === t)), go = main.querySelector('.go'); if (go) { go.disabled = !ok; main.querySelector('.hint').textContent = ok ? '' : 'V každém týmu musí být aspoň jeden hráč.'; }
   }
@@ -188,6 +189,7 @@ export function startPhone(root, code) {
   // ---------- přepínání obrazovek ----------
   const ctl = () => (boss() ? [el('div', { class: 'two' }, el('button', { type: 'button', onclick: () => ev('pause') }, S.pz ? 'Pokračovat' : 'Pauza'), el('button', { type: 'button', onclick: () => ev('stop') }, 'Ukončit hru'))] : []);
   function render() {
+    if (ven) return;
     if (!joined) return; root.dataset.team = me.team; if (screen === 'profile') return;
     if (!S) { if (screen !== 'wait') { screen = 'wait'; look('Hledám televizi…', 'Na televizi musí být otevřená hra s kódem ' + code + '.', [el('button', { type: 'button', class: 'link', onclick: () => { location.href = location.href.split('#')[0]; } }, 'Zadat jiný kód')]); } return; }
     const ph = S.ph; if (ph === 'lobby') return lobby(); if (!mine()) { if (screen !== 'join') { screen = 'join'; look('Připojuji tě k ohni…'); } return; }
