@@ -22,9 +22,10 @@ export const FX = {
   brzda: () => { for (const [f, t, l] of [[2900, 0, 0.9], [3350, 0.12, 0.8], [2450, 0.5, 0.6]]) { ton(f, f * 0.86, t, l, 'sawtooth', 0.022, 0.06); } sumek(0, 1.1, 4200, 2600, 0.12, 3, 'bandpass', 0.1); }, vyhybka: () => { ton(180, 90, 0, 0.09, 'square', 0.16); FX.cink(); ton(120, 60, 0.16, 0.14, 'sine', 0.6); sumek(0.14, 0.08, 1800, 700, 0.4, 1); },
   bum: () => { ton(110, 28, 0, 0.9, 'sine', 0.95); sumek(0, 0.8, 1100, 90, 0.8, 0.5, 'lowpass'); for (let i = 0; i < 7; i++) sumek(0.18 + i * 0.07, 0.07, v(500, 1400), 260, 0.3, 1); }, prasky: () => { for (let i = 0; i < 6; i++) sumek(i * v(0.03, 0.06), 0.05, v(1400, 2600), 600, 0.5, 1); ton(300, 90, 0, 0.16, 'triangle', 0.5); }, plechy: () => { for (let i = 0; i < 7; i++) { const f = v(500, 1500); [1, 2.7, 4.4].forEach((k) => ton(f * k, f * k * 0.99, i * 0.07, 0.18, 'sine', 0.06 / k)); } FX.prasky(); },
   voda: () => { sumek(0, 1, 2600, 500, 0.55, 0.5, 'bandpass', 0.03); for (let i = 0; i < 8; i++) ton(v(500, 900), v(900, 1600), 0.3 + i * 0.07, 0.07, 'sine', 0.07); }, blato: () => { for (let i = 0; i < 6; i++) { ton(v(130, 260), v(50, 90), i * 0.12, 0.13, 'sine', 0.35); sumek(i * 0.12, 0.1, v(300, 700), 180, 0.35, 2); } }, zlato: () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => zvon(f, i * 0.07, 0.7, 0.13)); sumek(0.1, 0.9, 5000, 8000, 0.06, 0.6, 'highpass', 0.2); },
-  foukne: () => { FX.prd(); for (let i = 0; i < 5; i++) ton(700 - i * 90, 300 - i * 20, 0.2 + i * 0.2, 0.19, 'sawtooth', 0.05); sumek(0, 1.2, 2200, 500, 0.25, 1.4); }, buu: () => { for (const d of [0, 7]) ton(330 + d, 150, 0, 1.1, 'triangle', 0.16, 0.25); ton(520, 240, 0.1, 0.9, 'sine', 0.1, 0.25); }, duch: () => { for (const d of [0, 5]) { ton(300 + d, 620, 0, 0.7, 'sine', 0.13, 0.2); ton(620 + d, 260, 0.65, 1, 'sine', 0.13, 0.1); } },
+  foukne: () => { for (let i = 0; i < 5; i++) ton(700 - i * 90, 300 - i * 20, 0.2 + i * 0.2, 0.19, 'sawtooth', 0.05); sumek(0, 1.2, 2200, 500, 0.25, 1.4); }, buu: () => { for (const d of [0, 7]) ton(330 + d, 150, 0, 1.1, 'triangle', 0.16, 0.25); ton(520, 240, 0.1, 0.9, 'sine', 0.1, 0.25); }, duch: () => { for (const d of [0, 5]) { ton(300 + d, 620, 0, 0.7, 'sine', 0.13, 0.2); ton(620 + d, 260, 0.65, 1, 'sine', 0.13, 0.1); } },
   cvrlik: () => { for (let i = 0; i < 5; i++) ton(v(2600, 3100), v(3600, 4300), i * 0.1, 0.07, 'sine', 0.09); }, panika: () => { for (let i = 0; i < 9; i++) ton(3900, 2500, i * 0.08, 0.06, 'square', 0.03); }, lano: () => { sumek(0, 0.35, 500, 2600, 0.35, 2); ton(200, 900, 0.3, 0.06, 'square', 0.1); sumek(0.34, 0.06, 4000, 1500, 0.6, 0.7); }, smich: () => { for (let i = 0; i < 5; i++) ton(520 - i * 25, 360 - i * 20, i * 0.13, 0.1, 'sawtooth', 0.07); }, zvon_: () => { for (let i = 0; i < 3; i++) zvon(740, i * 0.22, 0.5, 0.2); }, tik: () => ton(1100, 900, 0, 0.04, 'square', 0.05), ryk: () => { ton(70, 42, 0, 1.6, 'sawtooth', 0.3, 0.2); sumek(0, 1.7, 260, 90, 0.9, 0.5, 'lowpass', 0.25); }, zarazka: () => { ton(140, 40, 0, 0.5, 'sine', 0.95); sumek(0, 0.3, 900, 150, 0.7, 0.5); FX.boing(); },
-  takt: (i, sila) => { const z = [0, 0, 5, 7][(i >> 2) % 4], n = [0, 7, 12, 7, 3, 7, 10, 7][i % 8], f = (q) => 110 * 2 ** (q / 12); ton(f(z) / (i % 2 ? 0.667 : 1), f(z) / (i % 2 ? 0.667 : 1), 0, 0.24, 'triangle', 0.42); ton(i % 2 ? 190 : 120, 45, 0, 0.14, 'sine', 0.7); if (i % 2) sumek(0, 0.1, 2400, 1500, 0.3, 0.6); [0, 0.5].forEach((k) => ton(f(z + n + 24 + (k ? 3 : 0)), f(z + n + 24 + (k ? 3 : 0)), k * 0.26, 0.16, 'sawtooth', 0.03 + 0.04 * (sila || 0))); sumek(0.27, 0.03, 7000, 6000, 0.12, 0.8, 'highpass'); },
+  // rytmus drezíny jsou jen bubny a železo: melodii hraje písnička, která má doby na stejných místech
+  takt: (i, sila, za = 0) => { if (i % 2) { sumek(za, 0.13, 2300, 1300, 0.5, 0.7); ton(210, 120, za, 0.1, 'triangle', 0.3); } else { ton(135, 42, za, 0.17, 'sine', 0.85); sumek(za, 0.04, 900, 300, 0.3, 0.8); } sumek(za + 0.01, 0.07, 5200, 4200, 0.06 + 0.16 * (sila || 0), 2.5); },
   tuk: () => { ton(310, 190, 0, 0.06, 'sine', 0.2); }, vyber: () => { ton(520, 600, 0, 0.07, 'triangle', 0.1); },
   join: () => [523, 659, 784].forEach((f, i) => zvon(f, i * 0.1, 0.35, 0.13)),
   let: () => sumek(0, 0.34, 500, 2100, 0.5, 1.2, 'bandpass', 0.09), chyt: () => { ton(300, 520, 0, 0.1, 'sine', 0.16); },
@@ -62,6 +63,7 @@ export function duni(k, x) { if (!running()) return; if (!dl[k] && x > 0) { cons
 // Prohlížeč ji může kdykoli odmítnout nebo zastavit (chybí ťuknutí, televize usnula, soubor se nestáhl). Proto se hlídá a zkouší znovu.
 let au = null, aG = null, hChci = 0, hUrl = '', hT = 0;
 const pust = () => { if (!au || !hChci || !running()) return; if (au.error) { au.src = hUrl; au.load(); } if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); } };
+export const hudbaOdZacatku = () => { if (au) try { au.currentTime = 0; } catch (e) { /* ještě se nenačetla, začne sama od začátku */ } };
 export function hudba(hl, url) { // hl = hlasitost 0 až 1, 0 = pauza
   hChci = hl; if (url) hUrl = url; if (!ac) return;
   if (!au && hl && hUrl) { au = new Audio(hUrl); au.loop = true; au.preload = 'auto'; aG = ac.createGain(); aG.gain.value = 0.0001; ac.createMediaElementSource(au).connect(aG).connect(out); }
@@ -69,6 +71,15 @@ export function hudba(hl, url) { // hl = hlasitost 0 až 1, 0 = pauza
 }
 export function hlidejZvuk() { const t = Date.now(); if (!ac || t - hT < 2500) return; hT = t; if (ac.state !== 'running') ac.resume().catch(() => {}); else if (hChci && !au) hudba(hChci); else pust(); }
 export const hudbaHraje = () => !!au && !au.paused && running();
+// Útěk: úsek skladby, který má doby přesně tam, kde se pumpuje. Běží podle hodin rozhodčího, takže se s rytmem nikdy nerozejde.
+let uB = null, uL = false, uS = null, uG = null, uT = 0, uO = 0;
+export function utekNacti(url) { if (uB || uL || !ac) return; uL = true; fetch(url).then((q) => { if (!q.ok) throw 0; return q.arrayBuffer(); }).then((d) => ac.decodeAudioData(d, (b) => { uB = b; uL = false; }, () => { uL = false; })).catch(() => { uL = false; }); }
+const uStuj = (t) => { if (!uS) return; const s = uS, g = uG; uS = null; try { g.gain.setTargetAtTime(0, ac.currentTime, t); s.stop(ac.currentTime + t * 5); } catch (e) { /* už dohrála */ } };
+export function utekHudba(hl, T = 0, rych = 1) { // T = čas útěku v ms; hl 0 = ticho
+  if (!hl || !uB || !running()) return uStuj(0.15); const ma = T / 1000, ted = ac.currentTime; if (uS && Math.abs(uO + (ted - uT) * rych - ma) < 0.07) return;
+  uStuj(0.02); if (ma > uB.duration - 0.2) return; uS = ac.createBufferSource(); uG = ac.createGain(); uS.buffer = uB; uS.playbackRate.value = rych; uG.gain.setValueAtTime(0.0001, ted); uG.gain.linearRampToValueAtTime(hl, ted + 0.05); uS.connect(uG).connect(out); uS.start(ted, ma); uT = ted; uO = ma;
+}
+export const utekStav = () => ({ nactena: !!uB, hraje: !!uS, kde: uS ? uO + (ac.currentTime - uT) * uS.playbackRate.value : 0 });
 // mňau: hlasivkové pulzy, které projdou měnícími se formanty m–i–a–u
 function mnau(kind) {
   const sr = ac.sampleRate, n = Math.round(sr * (kind ? 0.95 : 0.72)), b = new Float32Array(n), pick = (pts, u) => { let i = 0; while (i < pts.length - 2 && u > pts[i + 1][0]) i++; const [a, x] = pts[i], [c, y] = pts[i + 1], k = Math.max(0, Math.min(1, (u - a) / (c - a))); return x + (y - x) * k * k * (3 - 2 * k); };

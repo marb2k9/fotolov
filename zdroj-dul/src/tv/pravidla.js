@@ -3,7 +3,7 @@ import * as R from '../rules/index.js';
 import { ICO } from '../shared/ikony.js';
 import { kresba } from '../shared/obrazky.js';
 import { obrPozy } from '../shared/pozy.js';
-const ik = (k) => `<i class="ik">${ICO[k]}</i>`, im = (k, px) => `<img src="${kresba(k, px)}" alt="">`, po = (p, z, f) => `<img class="fig" src="${obrPozy(p.av, p.seat, 300, z, f || 0)}" alt="">`, r = (o, t) => `<div class="prad"><div class="pobr">${o}</div><p>${t}</p></div>`, B = R.BODY;
+const ik = (k) => `<i class="ik">${ICO[k]}</i>`, iv = (k) => `<i class="ik vrad">${ICO[k]}</i>`, im = (k, px) => `<img src="${kresba(k, px)}" alt="">`, po = (p, z, f) => `<img class="fig" src="${obrPozy(p.av, p.seat, 300, z, f || 0)}" alt="">`, r = (o, t) => `<div class="prad"><div class="pobr">${o}</div><p>${t}</p></div>`, B = R.BODY;
 export const strany = (L, set) => [
   ['O co jde', [
     r(L.map((p) => po(p, 'zady')).join(''), `Jedete v důlních vozících za sebou. Před vámi je <b>${set.kola} výhybek</b> a za každou <b>tři koleje</b>.`),
@@ -16,9 +16,9 @@ export const strany = (L, set) => [
     r(im('k_klid', 170) + im('k_vydesi', 170), '<b>Kanárek</b> někdy vycítí nebezpečí a ukáže, kam nejezdit. Mívá pravdu, ale plete se taky.'),
   ].join('')],
   ['Prdy, lana a duchové', [
-    r(po(L[0], 'prdi') + ik('prd') + po(L[1 % L.length], 'nos'), `Tlačítko <b>Prdnout si!</b> na chvíli omámí vozíky okolo. Kdo čichá, nemůže vybírat. Za každý zásah +${B.prd}.`),
+    r(po(L[0], 'prdi') + ik('prd') + po(L[1 % L.length], 'nos'), `Tlačítko <b>Prdnout si!</b> na chvíli omámí vozíky okolo. Kdo čichá, nemůže vybírat. Každý má <b>jeden prd</b> a každému se odemkne jindy. Na další se čeká ${Math.round(R.PRD.cd / 1000)} vteřin.`),
     r(po(L[2 % L.length], 'hodlano') + ik('lano'), `Kamarád přišel o poslední srdíčko? Máte <b>3 vteřiny</b> a každý <b>jedno lano</b>. Kdo ho hodí první, má +${B.lano}.`),
-    r(po(L[3 % L.length], 'duch') + ik('poplach') + ik('krtek') + ik('dynamit'), 'Kdo vypadne, hraje dál jako <b>duch šachty</b>: straší, zamlžuje brýle a posílá krtka.'),
+    r(po(L[3 % L.length], 'duch') + ik('krtek') + ik('dynamit'), `Kdo vypadne, hraje dál jako <b>duch šachty</b> a škodí. Trik s ${iv('vsichni')} zasáhne všechny, trik s ${iv('jeden')} jen toho, koho si duch vybere.`),
   ].join('')],
   ['Útěk před balvanem', [
     r(po(L[0], 'tahne') + ik('tlacit') + ik('tahnout') + po(L[1 % L.length], 'tlaci'), 'Kdo přežil, pumpuje na drezíně. Střídejte <b>TLAČIT</b> a <b>TÁHNOUT</b> do rytmu, který slyšíte a vidíte.'),

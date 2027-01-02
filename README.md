@@ -16,6 +16,7 @@
 - `zdroj-dul/src/server/` je rozhodčí, duchové, útěk a počítačoví hráči. Neví nic o obrazovce ani síti.
 - `zdroj-dul/src/tv/rezie.js` počítá z pravidel a času, co je vidět, `svet.js` to kreslí ve 3D (three.js) a `modely.js` jsou modely se zapečeným světlem.
 - `zdroj-dul/src/shared/zaznam.js` je záznam pro zpomalené opakování. Nezná žádnou konkrétní hru, jde použít i jinde.
+- Hudba je `assets/hudba.mp3` (celá skladba) a `assets/utek.mp3` (úsek, jehož doby sedí přesně na doby pumpování z `TEMPO` v `rules/utek.js`). Oba soubory vyrobí z nahrávky `python3 test/pisen.py cesta`.
 - `cas` je čas na výběr koleje ve vteřinách, 0 je bez omezení. Finále má místo pro další varianty (`FINALE` v `rules/utek.js`), hotová je jedna: společný pohon.
 - Testy jsou v `zdroj-dul/test/`, číslo verze v `zdroj-dul/src/shared/version.js`. Sestavení: `npm install`, `npm run build`.
 

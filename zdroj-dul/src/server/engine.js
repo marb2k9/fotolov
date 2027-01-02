@@ -35,7 +35,7 @@ export class Hra {
     }
     if (nm !== undefined && (p.nm !== nm || p.av !== av || p.lv !== lv)) { p.nm = nm; p.av = av; p.lv = lv; this.dirty = true; } return p;
   }
-  cisty(p) { Object.assign(p, { pts: 0, ziv: R.ZIVOTY, zije: true, vol: null, tz: 0, zm: 0, auto: false, om: 0, rea: '', klid: 0, cd: R.PRD.start, en: 0, pauza: 0, emT: 0, lano: 1, visi: false, hel: true, ok: false, hot: false, rp: {}, log: [], st: ST() }); }
+  cisty(p) { Object.assign(p, { pts: 0, ziv: R.ZIVOTY, zije: true, vol: null, tz: 0, zm: 0, auto: false, om: 0, rea: '', klid: 0, cd: 0, cm: 0, en: 0, pauza: 0, emT: 0, smT: 0, lano: 1, visi: false, hel: true, ok: false, hot: false, rp: {}, log: [], st: ST() }); }
   prevezmi(b, { id, nm, av, lv }) { const U = this.G.U; this.G = JSON.parse(JSON.stringify(this.G).split(JSON.stringify(b.id)).join(JSON.stringify(id))); if (U) this.G.U = Object.assign(new Utek(this), this.G.U); const p = this.G.P[id]; Object.assign(p, { nm, av, lv, bot: false, ok: false, a: 0, n: this.G.poradi++ }); this.ev('join', { p: id }); return p; }
   vyhod(id) { // vedoucí vyhodí hráče: v úvodu se místo uvolní, v rozehrané hře za něj pokračuje počítač se vším, co měl
     const G = this.G, p = this.kdo(id), nm = p && p.nm; if (!p) return 'neni'; let za = ''; if (G.ph === 'lobby' || G.ph === 'konec') this.odpoj(id);
@@ -51,6 +51,7 @@ export class Hra {
     const G = this.G; if ((G.ph !== 'lobby' && G.ph !== 'konec') || this.hraci().length !== R.MIST) return;
     Object.assign(G, { pz: false, str: 0, T: 0, kolo: 0, F: null, sab: [], sabL: [], U: null, hlasy: {}, oc: null, por: null, zaz: 0, minule: null }); this.hraci().forEach((p) => { this.cisty(p); p.ok = p.bot; }); G.vlak = this.michej(this.hraci().map((p) => p.id)); this.faze('pravidla', R.START);
   }
+  odemkni(od, kdy) { const K = this.michej(kdy.slice()); this.hraci().forEach((p, i) => { p.cd = p.cm = od + K[i % K.length]; p.prvni = true; }); } // každému se prd odemkne jindy
   // rozcestí se vylosuje předem, ale ven jdou jen cedule a kanárek
   vyhybka() {
     const G = this.G, r = G.kolo, t = G.set.tezke, Z = this.zivi().length, zl = R.zlych(r, t, Z, this.rnd), zaval = this.rnd() < R.sanceZavalu(r, t, Z), druhy = []; for (let i = 0; i < zl; i++) druhy.push(i === 0 && zaval ? 'zaval' : 'rozbita'); let d = null; while (druhy.length < 3) { const x = this.losuj(R.DOBRE); if (x === d && x !== 'bezpecna') continue; d = x; druhy.push(x); }
@@ -60,7 +61,7 @@ export class Hra {
   }
   dal() { // další část; volá se po vypršení času nebo tlačítkem
     const G = this.G, F = R.FAZE, ph = G.ph;
-    if (ph === 'pravidla') this.faze('nastup', F.nastup);
+    if (ph === 'pravidla') { this.odemkni(F.nastup, R.PRD.odemceni); this.faze('nastup', F.nastup); }
     else if (ph === 'nastup') { this.vyhybka(); this.faze('jizda', F.jizda); }
     else if (ph === 'jizda') this.faze('volba', G.set.cas ? Math.max(R.ODPOCET, G.set.cas * 1000) : R.NEOMEZENE);
     else if (ph === 'volba') this.zamkni(); else if (ph === 'zamek') this.faze('rozjezd', F.rozjezd); else if (ph === 'rozjezd') this.naraz();
@@ -87,7 +88,7 @@ export class Hra {
   dalKolo() {
     const G = this.G, Z = this.zivi(); if (Z.length > 1 && G.kolo < G.set.kola) { const a = G.vlak.filter((id) => this.kdo(id).zije); G.vlak = [...a.slice(1), a[0], ...G.vlak.filter((id) => !this.kdo(id).zije)]; this.vyhybka(); return this.faze('jizda', R.FAZE.jizda); }
     if (!Z.length) { G.milost = true; this.hraci().forEach((p) => { p.zije = true; p.ziv = 1; p.om = 0; }); } // v závalu skončili všichni: na drezínu smí celá směna
-    for (const p of this.hraci()) Object.assign(p, { om: 0, klid: 0, hel: true, cd: Math.min(p.cd, 9000) }); G.sab = []; G.F = null; G.U = new Utek(this); this.faze('prestup', R.FAZE.prestup);
+    for (const p of this.hraci()) Object.assign(p, { om: 0, klid: 0, hel: true }); this.odemkni(R.FAZE.prestup, R.PRD.vUteku); G.sab = []; G.F = null; G.U = new Utek(this); this.faze('prestup', R.FAZE.prestup);
   }
   konecUteku(win) { const G = this.G, U = G.U; if (U.win !== null) return; U.win = win; for (const p of this.zivi()) this.vzkaz(p, win ? 'utekl' : 'zavalen', { b: this.body(p, win ? R.BODY.utek + Math.round(R.BODY.naskok * clamp(U.gap / R.UTEK.strop, 0, 1)) : Math.round(R.BODY.pokus * U.d / 100), 'utek') }); this.ev('cil', { win }); this.faze('dojezd', R.FAZE.dojezd); }
   vysledky() {
@@ -101,7 +102,7 @@ export class Hra {
   tik(dt) {
     const G = this.G; if (G.pz || G.ph === 'lobby' || G.ph === 'konec') return;
     if (G.ph === 'pravidla') { if (!this.pripraveni()) { G.left = R.START; return; } if (G.left === R.START) this.ev('pripraveni'); }
-    G.T += dt; for (const p of this.hraci()) { for (const k of ['om', 'klid', 'cd', 'pauza', 'emT']) if (p[k] > 0) { p[k] = Math.max(0, p[k] - dt); if (!p[k] && (k === 'om' || k === 'cd')) this.dirty = true; } if (!p.zije && p.en < R.DUCH.max && (JEDE.includes(G.ph) || G.ph === 'utek')) p.en = Math.min(R.DUCH.max, p.en + R.DUCH.dobijeni * dt / 1000); }
+    G.T += dt; for (const p of this.hraci()) { for (const k of ['om', 'klid', 'cd', 'pauza', 'emT', 'smT']) if (p[k] > 0) { p[k] = Math.max(0, p[k] - dt); if (!p[k] && (k === 'om' || k === 'cd' || k === 'pauza' || k === 'smT')) this.dirty = true; } if (!p.zije && p.en < R.DUCH.max && (JEDE.includes(G.ph) || G.ph === 'utek')) p.en = Math.min(R.DUCH.max, p.en + R.DUCH.dobijeni * dt / 1000); }
     const n = G.sab.length; G.sab = G.sab.filter((s) => (s.ms -= dt) > 0); if (n !== G.sab.length) this.dirty = true;
     if (G.ph === 'volba') { const Z = this.zivi(), L = Z.filter((p) => p.bot || this.pritomen(p)); if (G.left > R.ODPOCET && L.length && L.every((p) => p.vol !== null)) { G.left = R.ODPOCET; this.ev('odpocet'); } } // všichni vybrali: hned 3, 2, 1
     if (G.ph === 'hlasovani') { const L = this.lide(); if (L.length && L.every((p) => own(G.hlasy, p.id)) && G.left > 1200) { G.left = 1200; this.dirty = true; } }
@@ -117,7 +118,7 @@ export class Hra {
     return { ph: G.ph, rem: Math.round(G.left), dur: G.dur, pz: G.pz, set: { ...G.set, vyhra: !G.set.tajna || kon ? G.set.vyhra : '' }, str: G.ph === 'pravidla' ? G.str : undefined, kolo: G.kolo, vlak: G.vlak, prdi: this.smiPrd(), F: F ? { n: F.n, ce: F.kol.map((k, i) => (F.kryt === i ? 'krtek' : k.ce)), kan: G.sab.some((s) => s.s === 'poplach') ? null : F.kan, kol: od ? F.kol.map((k) => k.ty) : undefined, vys: G.ph === 'naraz' ? F.vys : undefined } : null, sab: G.sab.map((s) => ({ s: s.s, ko: s.ko, ms: Math.round(s.ms) })), U: G.U && ['prestup', 'utek', 'dojezd'].includes(G.ph) ? G.U.verejne() : undefined, kandidati: G.ph === 'hlasovani' ? Object.keys(G.hlasy).length : undefined, oc: kon ? G.oc : undefined, por: kon ? G.por : undefined,
       P: this.hraci().map((p) => ({ id: p.id, nm: p.nm, av: p.av, lv: p.lv, s: p.seat, bot: p.bot, ok: G.ph === 'pravidla' ? !!p.ok : undefined, pts: p.pts, z: p.ziv, zi: p.zije, vo: G.ph === 'volba' ? p.vol !== null : undefined, l: od && p.vol !== null ? p.vol : undefined, om: p.om > 0 ? Math.round(p.om) : undefined, vi: p.visi || undefined, hel: p.hel ? undefined : 0, st: kon ? p.st : undefined, rp: kon ? p.rp : undefined, a: p.a })), ...extra };
   }
-  tajne(id) { const p = this.kdo(id), G = this.G; if (!p) return null; return { a: p.a, vol: p.vol, auto: p.auto, om: Math.round(p.om), cd: Math.round(p.cd), en: Math.floor(p.en), lano: p.lano, pts: p.pts, ziv: p.ziv, zije: p.zije, log: p.log, hlas: G.hlasy[p.id] || null, um: G.U && G.U.p && G.U.p[p.id] ? Math.round(G.U.p[p.id].q * 100) : undefined }; }
+  tajne(id) { const p = this.kdo(id), G = this.G; if (!p) return null; return { a: p.a, vol: p.vol, auto: p.auto, om: Math.round(p.om), cd: Math.round(p.cd), cm: p.cm, pv: !!p.prvni, pa: Math.round(p.pauza), sm: Math.round(p.smT), en: Math.floor(p.en), lano: p.lano, pts: p.pts, ziv: p.ziv, zije: p.zije, log: p.log, hlas: G.hlasy[p.id] || null, um: G.U && G.U.p && G.U.p[p.id] ? Math.round(G.U.p[p.id].q * 100) : undefined }; }
 }
 
 const PRIKAZY = {
@@ -125,14 +126,14 @@ const PRIKAZY = {
     const G = h.G; if (G.pz) return 'pauza'; if (G.ph !== 'volba') return 'pozde'; if (!p.zije) return 'duch'; if (p.om > 0) return 'smrad'; if (![0, 1, 2].includes(e.l)) return 'nic'; if (p.vol === e.l) return null; if (p.vol !== null) { p.st.zmen++; p.zm++; p.z0 = p.vol; } p.vol = e.l; p.tz = G.T; h.ev('volba', { p: p.id, zm: p.zm }); return null;
   },
   prd(h, p) { // zasáhne vozíky vedle sebe, na drezíně všechny a ještě přidá turbo
-    const G = h.G; if (G.pz) return 'pauza'; if (!p.zije) return 'duch'; if (!h.smiPrd()) return 'ted'; if (p.om > 0) return 'smrad'; if (p.cd > 0) return 'nabiji'; const V = h.zivi(), i = V.indexOf(p), zas = []; p.cd = R.PRD.cd; p.st.prd++;
+    const G = h.G; if (G.pz) return 'pauza'; if (!p.zije) return 'duch'; if (!h.smiPrd()) return 'ted'; if (p.om > 0) return 'smrad'; if (p.cd > 0) return 'nabiji'; const V = h.zivi(), i = V.indexOf(p), zas = []; p.cd = p.cm = R.PRD.cd; p.prvni = false; p.st.prd++;
     V.forEach((q, j) => { const ms = G.ph === 'utek' ? R.PRD.utek : R.PRD.omamen[Math.abs(i - j)] || 0; if (q === p || !ms || q.klid > 0) return; q.om = ms; q.klid = ms + R.PRD.klid; q.rea = h.vyber(R.REAKCE); zas.push({ id: q.id, rea: q.rea, ms }); h.vzkaz(q, 'smrad', { kdo: p.id, ms }); }); p.st.zas += zas.length; if (zas.length) h.body(p, R.BODY.prd * zas.length, 'prd'); if (G.ph === 'utek') G.U.turbo = R.PRD.turbo; h.ev('prd', { p: p.id, v: Math.floor(h.rnd() * R.OBLAKY.length), zas }); h.vzkaz(p, 'prdl', { n: zas.length }); return null;
   },
   lano(h, p, e) { // zachránit kamaráda, který visí nad propastí
     const G = h.G, q = h.kdo(e.ko); if (G.pz) return 'pauza'; if (G.ph !== 'naraz' || G.dur - G.left > R.ZACHRANA) return 'pozde'; if (!p.zije || p.visi || !p.lano) return 'lano'; if (!q || !q.visi || q === p) return 'pozde'; q.visi = false; q.ziv = 1; p.lano = 0; p.st.zach++; h.vzkaz(p, 'hrdina', { kdo: q.id, b: h.body(p, R.BODY.lano, 'lano') }); h.vzkaz(q, 'zachranen', { kdo: p.id }); G.F.lana.push([p.id, q.id]); h.ev('lano', { p: p.id, ko: q.id }); return null;
   },
   sabotaz(h, p, e) { return triky.pouzij(h, p, e); },
-  emoce(h, p, e) { if (p.zije && h.G.ph !== 'konec') return 'nic'; if (!own(R.EMOCE, e.e)) return 'nic'; if (p.emT > 0) return 'pomalu'; p.emT = R.DUCH.emoce; h.ev('emoce', { p: p.id, e: e.e }); return null; },
+  emoce(h, p, e) { if (p.zije && h.G.ph !== 'konec') return 'nic'; if (!own(R.EMOCE, e.e)) return 'nic'; if (p.emT > 0) return 'pomalu'; if (e.e === 'smrad') { if (p.smT > 0) return 'nabiji'; p.smT = R.DUCH.smrad; } p.emT = R.DUCH.emoce; h.ev('emoce', { p: p.id, e: e.e }); return null; },
   pumpa(h, p, e) { const G = h.G; if (G.pz || G.ph !== 'utek') return 'pozde'; if (!p.zije) return 'duch'; if (p.om > 0) return 'smrad'; return G.U.pumpuj(p, e.b); },
   hlas(h, p, e) { const G = h.G; if (G.ph !== 'hlasovani') return 'pozde'; if (!h.kdo(e.ko) || e.ko === p.id) return 'nic'; G.hlasy[p.id] = e.ko; h.ev('hlasoval', { p: p.id }); return null; },
   pripraven(h, p, e) { if (h.G.ph !== 'pravidla') return null; p.ok = e.v !== false; h.ev('ok', { p: p.id, v: p.ok }); return null; },

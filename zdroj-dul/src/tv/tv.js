@@ -10,7 +10,7 @@ import { obrazek, jePostava } from '../shared/avatars.js';
 import { obrPozy } from '../shared/pozy.js';
 import { kresba } from '../shared/obrazky.js';
 import { ICO } from '../shared/ikony.js';
-import { sfx, duni, hlidejZvuk, hudba, hudbaHraje, unlock, autoUnlock, running, volume, rekni } from '../shared/sound.js';
+import { sfx, duni, hlidejZvuk, hudba, hudbaHraje, hudbaOdZacatku, utekNacti, utekHudba, utekStav, unlock, autoUnlock, running, volume, rekni } from '../shared/sound.js';
 import { VERSION, checkServer, forceFresh } from '../shared/version.js';
 import { el, store, bdi } from '../shared/dom.js';
 import * as R from '../rules/index.js';
@@ -58,7 +58,7 @@ export function spustTV(root, tempo = 1) {
     if (!net) return; const b = vedouci(); if (b !== h.G.boss) { h.G.boss = b; h.dirty = true; }
     if ((h.dirty && now - posl > 180) || now - posl > 1500) {
       posl = now; const zm = h.dirty; h.dirty = false; const v = h.verejne({ t: 's', ver: VERSION, lead: h.G.boss, zv: running() }); v.P.forEach((p) => { p.on = online(kdo(p.id)); }); net.send(v);
-      for (const p of vsichni()) { if (p.bot || !tajnosti[p.id]) continue; const t = h.tajne(p.id), k = JSON.stringify({ ...t, cd: Math.ceil(t.cd / 1000), om: t.om > 0, en: Math.floor(t.en / 5) }), q = sPriv[p.id] || (sPriv[p.id] = { k: '', t: 0 }); if (k !== q.k || (zm && now - q.t > 1500) || now - q.t > 4000) { q.k = k; q.t = now; net.sendTo(p.id, tajnosti[p.id], { t: 'p', ...t }); } }
+      for (const p of vsichni()) { if (p.bot || !tajnosti[p.id]) continue; const t = h.tajne(p.id), k = JSON.stringify({ ...t, cd: Math.ceil(t.cd / 1000), om: t.om > 0, pa: t.pa > 0, sm: t.sm > 0, en: Math.floor(t.en / 5) }), q = sPriv[p.id] || (sPriv[p.id] = { k: '', t: 0 }); if (k !== q.k || (zm && now - q.t > 1500) || now - q.t > 4000) { q.k = k; q.t = now; net.sendTo(p.id, tajnosti[p.id], { t: 'p', ...t }); } }
     }
   }
 
@@ -77,7 +77,7 @@ export function spustTV(root, tempo = 1) {
     volba: (e) => { const p = kdo(e.p); zv('vyber'); karty(); if (e.zm > 0) plav(e.p, e.zm > 2 ? 'Zmatek!' : 'Mění!', 'zl'); if (p && e.zm === 0) plav(e.p, im('fajfka'), 'ano'); }, // kam, to televize neřekne
     odpocet: () => { if (h.G.set.cas !== 0) hlas('<b>Všichni vybrali. Jedeme!</b>', 1800); },
     prd: (e) => { const v = fig(e.p); if (!v) return; zv('prd'); fx('prd', v.x, v.y + 1.7, v.s - st.s, e.v); r.nalada(e.p, 'prdi', 1500); r.kanarek('vydesi', 2600); plav(e.p, ['PRD!', 'PRRRD!', 'BRUMPF!', 'PFFFT!', 'TRÚÚÚ!'][e.v], 'prd_', 2000); e.zas.forEach((q, k) => setTimeout(() => plav(q.id, nahodne(['Fuj!', 'Fuuuj!', 'Ble!', 'Kdo to byl?!', 'Dusím se!']), 'fuj'), 350 + k * 220)); if (e.zas.length) setTimeout(() => zv('panika'), 250); if (Math.random() < 0.7) setTimeout(() => { if (!Kl) disp(nahodne(R.DISPECER).replace('{kdo}', jm(e.p)), 3200); }, 900); vtip(Ti.zPrdu(e, jm, h.zivi().length)); },
-    sabotaz: (e) => { const d = R.SABOTAZE[e.s]; hlas(`${im(e.s)} Duch ${j(e.p)}: <b>${d.n}!</b>`, 2600); if (e.s === 'poplach') { zv('sirena'); r.kanarek('vydesi', 3000); $('.poplach').classList.add('ser'); setTimeout(() => $('.poplach').classList.remove('ser'), 3000); } if (e.s === 'duch') leti('duch', `<img src="${obrPozy(kdo(e.p).av, sed(e.p), 560, 'duch')}" alt="">`, 2900), zv('duch'); if (e.s === 'krtek') leti('krtek_', `<img src="${kresba('krtekB', 300)}" alt="">`, 3300), zv('tapky'), zv('smich'); if (e.s === 'dynamit') { r.otres(1.5); zv('bum'); const s = st.s; fx('vybuch', Math.random() < 0.5 ? -4.6 : 4.6, 2.6, s + (h.G.ph === 'utek' ? -6 : 8)); r.kanarek('vydesi', 1800); } if (e.s === 'helma') { r.hl[e.ko] = r.ct + 9000; zv('boing'); plav(e.ko, im('helma'), 'uleti', 1900); } if (e.s === 'bryle') { zv('foukne'); plav(e.ko, im('bryle'), 'uleti', 1900); } if (e.s === 'barvy') zv('nafouk'); },
+    sabotaz: (e) => { const d = R.SABOTAZE[e.s]; hlas(`${im(e.s)} Duch ${j(e.p)}: <b>${d.n}!</b> ${d.cil ? `${im('jeden')} ${j(e.ko)}` : `${im('vsichni')} Všem`}`, 2800); if (e.s === 'poplach') { zv('sirena'); r.kanarek('vydesi', 3000); $('.poplach').classList.add('ser'); setTimeout(() => $('.poplach').classList.remove('ser'), 3000); } if (e.s === 'duch') leti('duch', `<img src="${obrPozy(kdo(e.p).av, sed(e.p), 560, 'duch')}" alt="">`, 2900), zv('duch'); if (e.s === 'krtek') leti('krtek_', `<img src="${kresba('krtekB', 300)}" alt="">`, 3300), zv('tapky'), zv('smich'); if (e.s === 'dynamit') { r.otres(1.5); zv('bum'); const s = st.s; fx('vybuch', Math.random() < 0.5 ? -4.6 : 4.6, 2.6, s + (h.G.ph === 'utek' ? -6 : 8)); r.kanarek('vydesi', 1800); } if (e.s === 'helma') { r.hl[e.ko] = r.ct + 9000; zv('boing'); plav(e.ko, im('helma'), 'uleti', 1900); } if (e.s === 'bryle') { zv('foukne'); plav(e.ko, im('bryle'), 'uleti', 1900); } if (e.s === 'barvy') zv('nafouk'); },
     emoce: (e) => { const n = el('div', { class: 'emo e_' + e.e, html: `${im(e.e === 'helma' ? 'smich' : e.e)}<b style="background:${R.BARVY[sed(e.p)].c}">${esc(jm(e.p))}</b>` }); n.style.left = 12 + Math.random() * 70 + '%'; $('.duchove').append(n); setTimeout(() => n.remove(), 2600); sfx({ helma: 'smich', dynamit: 'prasky', klaun: 'boing', palec: 'bod', lebka: 'buu', smrad: 'prd' }[e.e]); },
     zamceno: () => { zv('vyhybka'); rekni('Zamčeno!'); karty(); },
     dopad: (e) => dopad(e),
@@ -119,12 +119,13 @@ export function spustTV(root, tempo = 1) {
   const konecZaznamu = () => { if (!Kl) return; Kl = null; $('.vhs').hidden = true; S.cisti(); };
 
   // ---------- fáze ----------
-  const HLAS = { lobby: 0.5, pravidla: 0.16, nastup: 0.45, jizda: 0.42, volba: 0.24, zamek: 0.12, rozjezd: 0.3, naraz: 0.2, prestup: 0.14, hlasovani: 0.3, konec: 0.42 }; // při útěku hraje rytmus místo hudby
-  let casy = [], tik_ = 0; const po = (ms, f) => casy.push(setTimeout(f, ms / tempo));
-  function hudbaDle() { const G = h.G; hudba(G.set.hudba && !G.pz ? HLAS[G.ph] || 0 : 0, 'hudba.mp3?v=' + VERSION); }
+  // písnička začne, až když se rozjedou vozíky, a hraje do konce hry; v úvodu a u pravidel je ticho. Při útěku ji vystřídá její úsek nastříhaný přesně do rytmu.
+  const HLAS = { nastup: 0.5, jizda: 0.46, volba: 0.28, zamek: 0.16, rozjezd: 0.34, naraz: 0.22, okamzik: 0.14, zaznam: 0.14, prestup: 0.16, dojezd: 0.26, hlasovani: 0.32, konec: 0.44 }; const UTEK_HL = 0.6;
+  let casy = [], tik_ = 0, buben = 0; const po = (ms, f) => casy.push(setTimeout(f, ms / tempo));
+  function hudbaDle() { const G = h.G; if (!G.set.hudba || G.pz || G.ph !== 'utek') utekHudba(0); hudba(G.set.hudba && !G.pz ? HLAS[G.ph] || 0 : 0, 'hudba.mp3?v=' + VERSION); }
   const lide = () => { klicK = ''; karty(); };
   function faze(ph, obnova) {
-    casy.forEach(clearTimeout); casy = []; const G = h.G, pa = $('.panel'); root.dataset.ph = ph; root.dataset.str = G.kolo % 2; r.faze(obnova && G.dur < 1e5 ? G.dur - G.left : 0); hudbaDle(); pa.hidden = true; pa.className = 'panel ' + ph; $('.tri').hidden = true; if (!['zaznam', 'okamzik'].includes(ph)) konecZaznamu(); miaZa = 3500 + Math.random() * 6000; tik_ = 0;
+    casy.forEach(clearTimeout); casy = []; const G = h.G, pa = $('.panel'); root.dataset.ph = ph; root.dataset.str = G.kolo % 2; r.faze(obnova && G.dur < 1e5 ? G.dur - G.left : 0); if (ph === 'nastup') hudbaOdZacatku(); hudbaDle(); if (!['lobby', 'pravidla', 'konec', 'hlasovani'].includes(ph) && G.set.hudba) utekNacti('utek.mp3?v=' + VERSION); pa.hidden = true; pa.className = 'panel ' + ph; $('.tri').hidden = true; if (!['zaznam', 'okamzik'].includes(ph)) konecZaznamu(); miaZa = 3500 + Math.random() * 6000; tik_ = buben = 0;
     const hud = !['lobby', 'pravidla', 'konec', 'zaznam', 'okamzik', 'hlasovani'].includes(ph); $('.hud').hidden = !hud; $('.karty').hidden = !hud; $('.pas').hidden = ph !== 'utek' && ph !== 'prestup'; $('.uvod').hidden = ph !== 'lobby'; $('.pripr').hidden = ph !== 'pravidla'; $('.znacky').hidden = true; lobby(); karty();
     duni('vlak', { nastup: 0.5, jizda: 0.55, rozjezd: 0.8 }[ph] || 0); duni('otres', ph === 'prestup' ? 0.5 : ph === 'utek' ? 0.5 : 0); duni('voda', 0); const c = $('.cedule'); c.querySelector('small').textContent = ['prestup', 'utek', 'dojezd'].includes(ph) ? 'Poslední část směny' : ph === 'nastup' ? 'Důlní expres' : `Výhybka ${G.kolo} z ${G.set.kola}`; c.querySelector('b').textContent = { nastup: 'Nastupovat!', jizda: 'Jede se!', volba: 'Kam pojedeš?', zamek: 'Zamčeno!', rozjezd: 'Držte si helmy!', naraz: 'Tak co tam bylo?', prestup: 'Útěk před balvanem', utek: 'Pumpujte!', dojezd: G.U && G.U.win ? 'Jste venku!' : 'Dohnal vás!' }[ph] || '';
     if (ph === 'lobby') { klipy = []; Z.smaz(); } if (ph === 'pravidla') { klipy = []; Z.smaz(); pa.hidden = false; pravidla(); priprava(); S.predem(vsichni().map((p) => [p.av, p.seat])); }
@@ -132,7 +133,7 @@ export function spustTV(root, tempo = 1) {
     if (ph === 'jizda') { if (G.kolo === 1 && !obnova) po(1200, () => hlas(`Za jízdy můžete <b>prdět</b>! ${im('prd')}`, 3000)); po(R.FAZE.jizda - 1500, () => { zv('brzda'); fx('jiskry', -0.9, st.s, 10); fx('jiskry', 0.9, st.s, 10); duni('vlak', 0.15); }); }
     if (['jizda', 'prestup'].includes(ph) && novi.length) { const L = novi.filter(kdo); novi = []; if (L.length && ph === 'jizda') po(500, () => hlas(`${im('duch')} ${L.map(j).join(' a ')} ${L.length > 1 ? 'straší' : 'teď straší'} jako <b>duch šachty</b>!`, 3200)); }
     if (ph === 'volba') { znac(); sfx('zvonek'); duni('vlak', 0); if (!obnova) rekni(G.kolo === 1 ? 'Kam pojedeš? Vyber v telefonu!' : 'Kam pojedeš?'); } if (ph === 'zamek') { znac(); } if (ph === 'rozjezd') po(900, () => sfx('bubny'));
-    if (ph === 'prestup') { zv('ryk'); r.otres(1); const Zi = h.zivi(); pa.innerHTML = `<h2>${G.milost ? 'V závalu skončili všichni. Dostáváte poslední šanci!' : 'Konec kolejí! Rychle na drezínu!'}</h2><div class="jak">${hlavy(Zi)}<p>Střídejte v telefonu ${im('tlacit')}<b>TLAČIT</b> a ${im('tahnout')}<b>TÁHNOUT</b>. Všichni ve stejném rytmu!</p></div>`; pa.hidden = false; rekni('Utíkejte před balvanem! Střídejte tlačit a táhnout.'); po(5200, () => { pa.hidden = true; }); for (let i = 3; i > 0; i--) po(8000 - i * 900, () => tri(i)); }
+    if (ph === 'prestup') { zv('ryk'); r.otres(1); const Zi = h.zivi(); pa.innerHTML = `<h2>${G.milost ? 'V závalu skončili všichni. Dostáváte poslední šanci!' : 'Konec kolejí! Rychle na drezínu!'}</h2><div class="jak">${hlavy(Zi)}<p>Střídejte v telefonu ${im('tlacit')}<b>TLAČIT</b> a ${im('tahnout')}<b>TÁHNOUT</b>. Všichni ve stejném rytmu!</p></div>`; pa.hidden = false; rekni('Utíkejte před balvanem! Střídejte tlačit a táhnout.'); po(5200, () => { pa.hidden = true; }); for (let i = 3; i > 0; i--) po(8000 - i * 900, () => tri(i)); po(5000, () => hudba(0)); }
     if (ph === 'utek') { tri('JEĎ!'); sfx('pistalka'); }
     if (ph === 'dojezd') { const w = G.U.win; if (w) { zv('vyhra'); po(1450, () => { zv('zarazka'); r.otres(1.3); fx('prach', 0, 2.5, 13.5, 16, { z: 1.4 }); }); po(1700, () => { disp('Hurá, denní světlo!', 3000); for (const x of [-6, 0, 6]) fx('konfety', x, 5, 2, 30); }); } else { zv('ryk'); po(560, () => { zv('pad'); zv('prd'); r.otres(1.6); fx('prach', 0, 1, st.s, 18, { z: 1.4 }); }); po(1700, () => disp('No nazdar. Placky.', 2600)); po(3600, () => zv('boing')); } }
     if (ph === 'okamzik') { const ted = Z.nej({ pred: 1900, po: 3200, od: r.ct - 24000 }); if (ted) klipy.push(ted); klipy.sort((a, b) => b.body - a.body); const k = klipy.find((q) => !q.videno && q.body >= 45) || klipy[0]; if (k && !obnova) { pust(k); G.dur = G.left = delka(k); } }
@@ -179,7 +180,12 @@ export function spustTV(root, tempo = 1) {
     if (G.ph === 'utek') { const Q = G.U, d = $('.draha'); d.querySelector('.dre').style.left = Q.d + '%'; d.querySelector('.bal').style.left = clamp(Q.d - 2.5 - Q.gap * 0.42, -4, 100) + '%'; const us = R.USEKY.findIndex((x) => Q.d < x.do); if (+d.dataset.u !== us) { d.dataset.u = us; d.querySelectorAll('span').forEach((x, i) => { x.className = i < us ? 'hot' : i === us ? 'tu' : ''; }); duni('voda', us === 0 ? 0.5 : 0); if (us > 0) hlas(`<b>${R.USEKY[us].n}!</b>`, 1500); } duni('otres', 0.25 + 0.75 * clamp(1 - Q.gap / 26, 0, 1)); }
   }
   // rytmus drezíny: buben i šipky jdou přesně podle dob, které zná rozhodčí
-  function takt() { const Q = h.G.U; if (h.G.ph !== 'utek' || !Q || h.G.pz) return; while (tik_ < R.UDERY.length && Q.T >= R.UDERY[tik_] - 12) { if (Q.T < R.UDERY[tik_] + 200) { sfx('takt', tik_, clamp(Q.combo / 10, 0, 1)); const a = $('.rytmus'); a.className = 'rytmus ' + (tik_ % 2 ? 'b' : 'a') + (tik_ % 4 < 2 ? '' : ' x'); } tik_++; } }
+  // Zvuk se plánuje kousek dopředu na přesný okamžik, aby bubny seděly s písničkou; šipky se přepnou, až doba opravdu přijde.
+  function takt() {
+    const Q = h.G.U; if (h.G.ph !== 'utek' || !Q || h.G.pz) return; if (h.G.set.hudba) utekHudba(UTEK_HL, Q.T, tempo);
+    while (buben < R.UDERY.length && Q.T >= R.UDERY[buben] - 160 * tempo) { const za = (R.UDERY[buben] - Q.T) / 1000 / tempo; if (za > -0.2) sfx('takt', buben, clamp(Q.combo / 10, 0, 1), Math.max(0, za)); buben++; }
+    while (tik_ < R.UDERY.length && Q.T >= R.UDERY[tik_] - 12) { if (Q.T < R.UDERY[tik_] + 200) $('.rytmus').className = 'rytmus ' + (tik_ % 2 ? 'b' : 'a') + (tik_ % 4 < 2 ? '' : ' x'); tik_++; }
+  }
 
   // ---------- Mia: občas proběhne ----------
   let miaZa = 7000; function miaKrok(dt) {
@@ -226,5 +232,5 @@ export function spustTV(root, tempo = 1) {
   joinRoom(h.G.code, 'tv', zprava, (n) => { spoj = n; h.dirty = true; }).then((x) => { net = x; });
   checkServer(); const mrk = () => { if (!document.hidden && h.G.ph === 'lobby' && zav.hidden) checkServer(); }; setInterval(mrk, 60000); document.addEventListener('visibilitychange', mrk); addEventListener('pageshow', (e) => { if (e.persisted) checkServer(); });
   faze(h.G.ph === 'zaznam' ? (h.dalKolo(), h.G.ph) : h.G.ph, true);
-  window.__dul = { hudbaHraje, kv: () => kv, h, boti, S, r, Z, faze, url, get Kl() { return Kl; }, get st() { return st; }, get net() { return net; }, videni, full };
+  window.__dul = { hudbaHraje, utekStav, kv: () => kv, h, boti, S, r, Z, faze, url, get Kl() { return Kl; }, get st() { return st; }, get net() { return net; }, videni, full };
 }

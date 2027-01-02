@@ -13,6 +13,6 @@ export const triky = {
     const G = h.G; if (G.pz) return 'pauza'; if (p.zije) return 'nic'; if (!own(R.SABOTAZE, e.s)) return 'nic'; const d = R.SABOTAZE[e.s], q = d.cil ? h.kdo(e.ko) : null;
     if (!['jizda', 'volba', 'zamek', 'rozjezd', 'utek'].includes(G.ph)) return 'ted'; if (!d.tes && (['zamek', 'rozjezd'].includes(G.ph) || (G.ph === 'volba' && G.left <= R.ODPOCET))) return 'ted';
     if (p.pauza > 0) return 'pomalu'; if (p.en < d.cena) return 'energie'; if (d.cil && (!q || !q.zije)) return 'nic'; if (G.sab.some((s) => s.s === e.s && (!d.cil || s.ko === q.id))) return 'uzbezi';
-    const why = UCINEK[e.s](h, p, q); if (why) return why; p.en -= d.cena; p.pauza = R.DUCH.pauza; p.st.sab++; h.body(p, R.BODY.straseni, 'duch'); if (d.ms) G.sab.push({ s: e.s, od: p.id, ko: q ? q.id : undefined, ms: d.ms }); G.sabL.push({ p: p.id, T: G.T, ko: q ? q.id : undefined, s: e.s }); if (q) h.vzkaz(q, 'sabotaz', { s: e.s, kdo: p.id }); h.ev('sabotaz', { p: p.id, s: e.s, ko: q ? q.id : undefined, l: G.F ? G.F.kryt : undefined }); return null;
+    const why = UCINEK[e.s](h, p, q); if (why) return why; p.en -= d.cena; p.pauza = R.DUCH.pauza; p.st.sab++; h.body(p, R.BODY.straseni, 'duch'); if (d.ms) G.sab.push({ s: e.s, od: p.id, ko: q ? q.id : undefined, ms: d.ms }); G.sabL.push({ p: p.id, T: G.T, ko: q ? q.id : undefined, s: e.s }); if (q) h.vzkaz(q, 'sabotaz', { s: e.s, kdo: p.id }); h.vzkaz(p, 'pouzito', { s: e.s, ko: q ? q.id : '' }); h.ev('sabotaz', { p: p.id, s: e.s, ko: q ? q.id : undefined, l: G.F ? G.F.kryt : undefined }); return null;
   },
 };
