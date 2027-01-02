@@ -25,7 +25,7 @@ export function startHost(root, fast) {
   Object.values(G.P).forEach((p) => { p.seen = 0; });
   const speed = fast || 1;
   const link = new URL(location.href); ['tv', 'tempo', 'hrac', 'r'].forEach((k) => link.searchParams.delete(k)); link.searchParams.set('v', VERSION); link.hash = G.code; const url = link.href;
-  root.innerHTML = `<canvas id="scene"></canvas>
+  root.innerHTML = `<div class="poz"><i class="o0"></i><i class="o1"></i><i class="slu"></i><i class="mes"></i><i class="l0"></i><i class="l1"></i><div class="pas p1"></div><div class="pas p2"></div></div><canvas id="scene"></canvas>
   <div class="tv">
     <div class="hud t0"></div><div class="hud t1"></div>
     <div class="clock"><b></b><span></span></div>
@@ -36,7 +36,7 @@ export function startHost(root, fast) {
     <p class="ver">Verze ${VERSION}</p><div class="corner"><button class="cup" type="button" aria-label="Síň slávy">${ICON.cup}</button><button class="pz" type="button" aria-label="Pauza">${ICON.pause}</button><button class="gear" type="button" aria-label="Nastavení">${ICON.gear}</button></div><div class="mini" hidden></div><div class="veil v2" hidden><div class="panel fame" role="dialog" aria-label="Síň slávy"></div></div><div class="veil" hidden><div class="panel" role="dialog" aria-label="Nastavení"></div></div><p class="net" hidden></p>
   </div>`;
   const $ = (s) => root.querySelector(s), cv = $('#scene'), ctx = cv.getContext('2d');
-  const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); { const n = qr.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; $('.qr').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR kód pro připojení"><path d="${d}" fill="#1b1410"/></svg>`; }
+  const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); { const n = qr.getModuleCount(); const Z = 12, c = document.createElement('canvas'), x2 = c.getContext('2d'); c.width = c.height = (n + 6) * Z; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR kód pro připojení'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, c.width, c.height); x2.fillStyle = '#1b1410'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) x2.fillRect((x + 3) * Z, (y + 3) * Z, Z, Z); $('.qr').append(c); /* plátno tmavý režim televize neobrátí */ }
   $('.adr').textContent = (link.host + link.pathname).replace(/\/(index\.html)?$/, ''); $('.code').textContent = G.code;
 
   // ---------- hráči ----------
@@ -209,11 +209,11 @@ export function startHost(root, fast) {
   }
   // ---------- obraz ----------
   const hop = {}, floats = [], gags = []; let conf = null, k = 1, L = null, spr = {}, night = 1, W = 1600, H = 900;
-  const img = {}; for (const n of ['wood', 'food', 'track', 'heart', 'ptak', 'axe', 'lupa', 'clock', 'sopel', 'star', 'half', 'gift']) { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(ICON[n].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ').replace(/currentColor/g, '#fff3d6')); img[n] = i; }
+  const img = {}; for (const n of ['wood', 'food', 'track', 'heart', 'ptak', 'axe', 'lupa', 'clock', 'sopel', 'star', 'half', 'gift']) { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(ICON[n].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ').replace(/currentColor/g, '#fff3d6')); img[n] = i; }
   const FX = [330, 1270], FY = 796, SL = [-132, 132, -236, 236];
   const spot = (p) => { const i = team(p.team).sort((a, b) => a.n - b.n).indexOf(p); return [FX[p.team] + (p.team ? -1 : 1) * -SL[i % 4], FY + 26 + (i > 1 ? -46 : 0)]; };
   function float(p, icon, txt) { const [x, y, z] = posOf(p); floats.push({ x: G.ph === 'run' ? chasePos(p)[0] : x, y: G.ph === 'run' ? 545 : y - (Art.PEOPLE[p.av] || p.bot ? 205 : 170) * z, icon, txt, t: performance.now(), c: icon ? '#fff3d6' : '#ffc2b8' }); if (floats.length > 14) floats.shift(); }
-  const sprite = (p, sc, o) => { const id = p.av + p.team + (sc ? 's' : '') + (o ? 'b' + (o.gait || 0) : ''); if (!spr[id]) { const c = Art.canvas(200 * k, 230 * k), x = c.getContext('2d'); x.scale(k * 1.35, k * 1.35); x.translate(74, 160); Art.drawFigure(x, p.av, p.team, sc, o); spr[id] = c; } return spr[id]; };
+  const sprite = (p, sc, o) => { const id = p.av + p.team + (sc ? 's' : '') + (o ? 'b' + (o.gait || 0) : ''); if (!spr[id]) { const c = Art.canvas(300 * k, 345 * k), x = c.getContext('2d'); x.scale(k * 2.025, k * 2.025); x.translate(74, 160); Art.drawFigure(x, p.av, p.team, sc, o); spr[id] = c; } return spr[id]; };
   // kde kdo právě je a co nese
   const V = {}, SITE = { food: [448, 664], wood: [558, 664], track: [650, 674] }, mir = (i, x) => (i ? 1600 - x : x), per = (y) => clamp(0.66 + ((y - 660) / 162) * 0.34, 0.6, 1), sparks = [];
   const view = (p) => { if (!V[p.id]) { const [x, y] = spot(p); V[p.id] = { x, y, q: [], item: null, fall: 0, mv: false, dir: 1 }; } return V[p.id]; };
@@ -246,12 +246,25 @@ export function startHost(root, fast) {
   function carried(now) { // polena a košíky letící na místo
     for (let i = sparks.length - 1; i >= 0; i--) { const f = sparks[i], u = (now - f.t) / 420; if (u >= 1) { if (f.k === 'wood' && !f.done) { boost[f.team] = now + 900; sfx('log'); } if (f.k === 'food' && !f.done) sfx('click'); sparks.splice(i, 1); continue; } const x = f.from[0] + (f.to[0] - f.from[0]) * u, y = f.from[1] + (f.to[1] - f.from[1]) * u - Math.sin(u * Math.PI) * 90; ctx.save(); ctx.translate(x, y); ctx.rotate(f.k === 'wood' ? u * 5 : 0); const im = img[f.k === 'animal' ? 'heart' : f.k]; ctx.drawImage(im, -32, -32, 64, 64); ctx.restore(); }
   }
+  // Pozadí: nebe, slunce, měsíc a les jsou samostatné vrstvy v plném rozlišení. Skládá je grafika televize,
+  // takže se na plátno kreslí jen to, co se hýbe, a zbude výkon na ostrý obraz.
+  const P = (s) => root.querySelector('.poz ' + s); let kp = 0, fp = 1; const vrst = {};
+  const styl = (n, s, v) => { const c = n + s; if (vrst[c] !== v) { vrst[c] = v; P('.' + n).style[s] = v; } };
+  function pozadi(f, cw, ch) {
+    const b = root.querySelector('.poz'); b.style.width = cw + 'px'; b.style.height = ch + 'px'; fp = f; const nk = Math.min(1.25, (cw * Math.min(2, devicePixelRatio || 1)) / 1600); if (Math.abs(nk - kp) < 0.02) return; kp = nk;
+    P('.o0').replaceChildren(Art.paintSky(nk, 0)); P('.o1').replaceChildren(Art.paintSky(nk, 1)); P('.l0').replaceChildren(Art.paintForest(nk, 0)); P('.l1').replaceChildren(Art.paintForest(nk, 1));
+    for (const n of ['.p1', '.p2']) P(n).replaceChildren(Art.paintRunStrip(nk), Art.paintRunStrip(nk));
+    const kol = (r, draw) => { const c = Art.canvas(r * 2 * nk, r * 2 * nk), x = c.getContext('2d'); x.scale(nk, nk); x.translate(r, r); draw(x); return c; };
+    P('.slu').replaceChildren(...['#ffd964', '#ff9a4a'].map((col) => kol(170, (x) => { x.globalAlpha = 0.5; x.drawImage(Art.glowSprite('255,150,50'), -170, -170, 340, 340); x.globalAlpha = 1; x.beginPath(); x.arc(0, 0, 52, 0, 7); x.fillStyle = col; x.fill(); })));
+    P('.mes').replaceChildren(kol(60, (x) => { x.beginPath(); x.arc(0, 0, 54, 0, 7); x.fillStyle = '#fff0c4'; x.fill(); x.fillStyle = '#e6d3a0'; for (const [u, v, r] of [[-16, -12, 11], [18, 8, 8], [-4, 24, 7]]) { x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); } }));
+  }
+  const noc = (n) => { for (const a of ['o', 'l']) { styl(a + '0', 'visibility', n < 0.99 ? '' : 'hidden'); styl(a + '1', 'visibility', n > 0.01 ? '' : 'hidden'); styl(a + '1', 'opacity', n > 0.99 ? '1' : n.toFixed(3)); } }, kamDam = (n, x, y, o, r) => { styl(n, 'visibility', o > 0.01 ? '' : 'hidden'); if (o > 0.01) { styl(n, 'opacity', o.toFixed(3)); styl(n, 'transform', `translate(${((x - r) * fp).toFixed(1)}px,${((y - r) * fp).toFixed(1)}px)`); } };
   function build() {
     const fw = innerWidth, fh = innerHeight, f = Math.min(fw / 1600, fh / 900); root.style.setProperty('--u', f * 20 + 'px');
     const cw = Math.round(1600 * f), ch = Math.round(900 * f); cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
-    const nk = Math.min(1.25, (cw * Math.min(2, devicePixelRatio || 1)) / 1600) * q; if (L && Math.abs(nk - k) < 0.02) return; k = nk; spr = {};
+    pozadi(f, cw, ch); const nk = Math.min(1.25, (cw * Math.min(2, devicePixelRatio || 1)) / 1600) * q; if (L && Math.abs(nk - k) < 0.02) return; k = nk; spr = {};
     cv.width = Math.round(1600 * k); cv.height = Math.round(900 * k);
-    L = { sky: [Art.paintSky(k, 0), Art.paintSky(k, 1)], wood: [Art.paintForest(k, 0), Art.paintForest(k, 1)], run: Art.paintRunStrip(k * 0.8), hej: Art.hejkalSprite(Math.min(1, k)), glow: Art.glowSprite('255,150,50') };
+    L = { hej: Art.hejkalSprite(k * 1.1), glow: Art.glowSprite('255,150,50') };
   }
   let q = 1, slow = 0, rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); });
   const label = (txt, x, y, col, size = 24) => { ctx.font = `900 ${size}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(12,22,30,.8)'; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); };
@@ -301,14 +314,12 @@ export function startHost(root, fast) {
   function scene(t) {
     const dt = Math.min(60, t - lastT); lastT = t;
     const pr = G.dur ? 1 - G.left / G.dur : 0, dayish = { day: 0, intro: 0, dawn: 0 }[G.ph]; let goal = dayish === 0 ? 0 : 1; if (G.ph === 'day') goal = ease((pr - 0.82) / 0.18) * 0.55;
-    night += clamp(goal - night, -0.016, 0.016); ctx.setTransform(k, 0, 0, k, 0, 0);
+    night += clamp(goal - night, -0.016, 0.016); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, W, H); if (vrst.beh !== (G.ph === 'run')) { vrst.beh = G.ph === 'run'; root.querySelector('.poz').classList.toggle('beh', vrst.beh); }
     if (G.ph === 'run') return chase(t, pr);
-    const two = (a, x, y) => { if (night < 0.99) ctx.drawImage(a[0], x, y, W, H); if (night > 0.01) { ctx.globalAlpha = night; ctx.drawImage(a[1], x, y, W, H); ctx.globalAlpha = 1; } };
-    two(L.sky, 0, 0);
+    noc(night);
     const moon = ['day'].includes(G.ph) ? null : 1, a = G.ph === 'day' ? pr : 0.5, sx = 480 + 640 * a, sy = 330 - Math.sin(Math.PI * a) * 130 + (G.ph === 'day' ? ease((a - 0.85) / 0.15) * 190 : 0);
-    if (G.ph === 'day' || night < 0.5) { const x = G.ph === 'day' ? sx : 480, y = G.ph === 'day' ? sy : 330; ctx.globalAlpha = 0.5; ctx.drawImage(L.glow, x - 170, y - 170, 340, 340); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 52, 0, 7); ctx.fillStyle = a > 0.8 && G.ph === 'day' ? '#ff9a4a' : '#ffd964'; ctx.fill(); }
-    if (moon && night > 0.5) { const mx = G.ph === 'lobby' ? 1388 : 1090, my = G.ph === 'lobby' ? 214 : 290; ctx.globalAlpha = (night - 0.5) * 2; ctx.beginPath(); ctx.arc(mx, my, 54, 0, 7); ctx.fillStyle = '#fff0c4'; ctx.fill(); ctx.fillStyle = '#e6d3a0'; for (const [u, v, r] of [[-16, -12, 11], [18, 8, 8], [-4, 24, 7]]) { ctx.beginPath(); ctx.arc(mx + u, my + v, r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-    two(L.wood, 0, 0);
+    const den = G.ph === 'day' || night < 0.5; kamDam('slu', G.ph === 'day' ? sx : 480, G.ph === 'day' ? sy : 330, den ? 1 : 0, 170); if (den) { const z = a > 0.8 && G.ph === 'day' ? 1 : 0; if (vrst.zap !== z) { vrst.zap = z; P('.slu').className = 'slu' + (z ? ' zap' : ''); } }
+    kamDam('mes', G.ph === 'lobby' ? 1388 : 1090, G.ph === 'lobby' ? 214 : 290, moon && night > 0.5 ? (night - 0.5) * 2 : 0, 60);
     Art.drawWheel(ctx, G.paused ? 0 : t, night); lurk(t);
     const hunt = G.ph === 'hunt' || G.ph === 'after';
     if (hunt) { const e = G.ph === 'hunt' ? ease(pr * 1.25) : 1 - ease(pr * 1.6), tx = G.atk.length === 2 ? 800 : FX[G.atk[0]] + (G.atk[0] ? -215 : 215); if (e > 0.02) hejkal(745 + (tx - 745) * ease(e * 1.2), 632 + 138 * e, 0.17 + 0.73 * e, t, e); }
@@ -324,9 +335,7 @@ export function startHost(root, fast) {
   function mia(t, pr, x) { const e = ease(pr * 1.7), i = G.out.gift.t, X = mir(i, 480 + 90 * e), Y = 650 + 158 * e, j = e < 0.99 ? Math.abs(Math.sin(t / 130)) * 34 * (0.5 + e) : 0, k2 = 0.7 + 0.75 * e; ctx.save(); ctx.translate(X, Y - j); ctx.scale(i ? -k2 : k2, k2); ctx.rotate(j / 500); Art.drawHelper(ctx, G.help[i], TEAM[i], t, true); ctx.drawImage(img.food, 22, -48, 40, 40); ctx.restore(); if (e > 0.98) label(HELP[G.help[i]].o, X, Y - (G.help[i] === 'zajicek' ? 250 : 200), '#fff3d6', 40); return x; }
   function owl(t, pr, x) { const e = ease(pr * 1.8), X = 800 + (x - 800) * e, Y = 200 + 380 * e; ctx.save(); ctx.translate(X, Y); const fl = Math.sin(t / 80) * 0.5; for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 26, -50); ctx.rotate(s * (0.2 + fl)); ctx.beginPath(); ctx.ellipse(s * 52, 0, 62, 20, 0, 0, 7); ctx.fillStyle = '#6e4d33'; ctx.fill(); ctx.restore(); } ctx.scale(1.1, 1.1); Art.drawAnimal(ctx, 'sova', G.out.gift.t); ctx.drawImage(img.wood, -58, -14, 56, 56); ctx.drawImage(img.food, 4, -14, 56, 56); ctx.restore(); }
   function chase(t, pr) {
-    ctx.drawImage(L.sky[1], 0, 0, W, H); const run = (sp) => -((t * sp) % 1600);
-    ctx.globalAlpha = 0.55; ctx.drawImage(L.run, run(0.1), 120, W, 620); ctx.drawImage(L.run, run(0.1) + 1600, 120, W, 620); ctx.globalAlpha = 1;
-    ctx.drawImage(L.run, run(0.34), 190, W, 620); ctx.drawImage(L.run, run(0.34) + 1599, 190, W, 620);
+    const run = (sp) => -((t * sp) % 1600); noc(1); styl('p1', 'transform', `translate3d(${(run(0.1) * fp).toFixed(1)}px,0,0)`); styl('p2', 'transform', `translate3d(${(run(0.34) * fp).toFixed(1)}px,0,0)`);
     ctx.fillStyle = '#1b3b38'; ctx.fillRect(0, 740, W, 160); ctx.fillStyle = '#2b5650'; ctx.fillRect(0, 740, W, 12); ctx.fillStyle = '#48625a'; ctx.fillRect(0, 800, W, 62);
     ctx.fillStyle = '#35504a'; for (let i = 0; i < 9; i++) { const x = ((i * 200 - t * 0.62) % 1800 + 1800) % 1800 - 100; ctx.beginPath(); ctx.ellipse(x, 826 + (i % 3) * 10, 44, 6, 0, 0, 7); ctx.fill(); }
     const now = performance.now(), rs = players().filter((p) => G.atk.includes(p.team)), s = rs.length ? rs.reduce((a, p) => a + Math.min(1, (p.taps || 0) / need1(p)), 0) / rs.length : 0, want = clamp(pr * 1.05, 0, 1), held = rs.some((p) => rv(p).stop > now), gap = clamp(300 + (s - want) * 560 - (held ? 90 : 0), 120, 560); chase.g = (chase.g || 330) + (gap - (chase.g || 330)) * 0.06;
@@ -367,7 +376,7 @@ export function startHost(root, fast) {
     for (const c of conf) { c.y += c.v; if (c.y > 920) c.y = -20; ctx.save(); ctx.translate(c.x + Math.sin(t / 500 + c.r) * 24, c.y); ctx.rotate(t / 400 + c.r); ctx.fillStyle = c.c; ctx.fillRect(-7, -4, 14, 8); ctx.restore(); }
   }
   // ---------- síň slávy ----------
-  const pics = {}, pic = (av) => pics[av] || (pics[av] = Art.figureURL(Art.isFigure(av) ? av : 'liska', 0, 150, { bare: true }));
+  const pics = {}, pic = (av) => pics[av] || (pics[av] = Art.figureURL(Art.isFigure(av) ? av : 'liska', 0, 300, { bare: true }));
   const rows = (key, unit, n = 5) => Fame.top(B, key, n).map((p, i) => `<li><b>${i + 1}.</b><img src="${pic(p.av)}" alt=""><span>${esc(p.nm)}</span><strong>${p[key]}${unit ? ' ' + unit(p[key]) : ''}</strong></li>`).join('');
   function mini() { $('.mini').innerHTML = `<h3>Síň slávy</h3><ol>${rows('best')}</ol>`; $('.mini').hidden = G.ph !== 'lobby' || !Fame.has(B); }
   function openFame() {
@@ -411,7 +420,7 @@ export function startHost(root, fast) {
     hud(); flush(now); if (now - lastPing > 3000) { lastPing = now; if (G.ph !== 'lobby') save(); else { players().filter((p) => !p.bot && p.seen && Date.now() - p.seen > 40000).forEach((p) => { delete G.P[p.id]; dirty = true; }); save(); } }
   }
   function frame(t) {
-    requestAnimationFrame(frame); if (document.hidden) return; const a = performance.now(); logic(); scene(t); fsum += performance.now() - a; if (++frames === 90) { if (fsum / 90 > 30 && slow < 2) { slow++; q *= 0.72; build(); } frames = 0; fsum = 0; }
+    requestAnimationFrame(frame); if (document.hidden) return; const a = performance.now(); logic(); scene(t); fsum += performance.now() - a; if (++frames === 90) { if (fsum / 90 > 42 && slow < 3) { slow++; q *= 0.84; build(); } frames = 0; fsum = 0; }
   }
   setInterval(() => { if (document.hidden) logic(); }, 400);
   const wake = async () => { try { if (navigator.wakeLock && !document.hidden) await navigator.wakeLock.request('screen'); } catch (e) { /* nejde */ } }; document.addEventListener('visibilitychange', wake); wake();

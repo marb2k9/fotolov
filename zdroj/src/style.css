@@ -1,3 +1,4 @@
+html{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -10,7 +11,10 @@ h1,h2,h3,.code,.clock,.teamname,.main,.num span{font-family:Grandstander,Nunito,
 svg{display:block;width:100%;height:100%}
 /* ---------- televize ---------- */
 .host{--u:20px;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#07141d;font-size:calc(var(--u)*1.25);overflow:hidden}
-#scene{display:block}
+#scene{display:block;position:relative}
+.poz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden}.poz i,.poz .pas{position:absolute;left:0;top:0;display:block}.poz .o0,.poz .o1,.poz .l0,.poz .l1{width:100%;height:100%}.poz .o0 canvas,.poz .o1 canvas,.poz .l0 canvas,.poz .l1 canvas{display:block;width:100%;height:100%}.poz .o1,.poz .l1,.poz .slu,.poz .mes,.poz .pas{will-change:transform,opacity}
+.poz .slu{width:21.25%;height:37.778%}.poz .slu canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity 1.2s}.poz .slu canvas+canvas,.poz .slu.zap canvas{opacity:0}.poz .slu.zap canvas+canvas{opacity:1}.poz .mes{width:7.5%;height:13.333%}.poz .mes canvas{display:block;width:100%;height:100%}
+.poz .pas{width:200%;height:68.889%;display:none;white-space:nowrap;font-size:0}.poz .pas canvas{width:50%;height:100%}.poz .p1{top:13.333%;opacity:.55}.poz .p2{top:21.111%}.poz.beh .pas{display:block}.poz.beh .l0,.poz.beh .l1,.poz.beh .slu,.poz.beh .mes{display:none}
 .tv{position:absolute;width:calc(var(--u)*80);height:calc(var(--u)*45);left:50%;top:50%;transform:translate(-50%,-50%)}
 .hud{position:absolute;top:calc(var(--u)*1.2);width:calc(var(--u)*21);padding:calc(var(--u)*.8) calc(var(--u)*1.1) calc(var(--u)*1);border-radius:calc(var(--u)*1);color:#fff}
 .hud.t0{left:calc(var(--u)*1.4);background:#1f5fa6}.hud.t1{right:calc(var(--u)*1.4);background:#b02f36}
@@ -28,7 +32,7 @@ svg{display:block;width:100%;height:100%}
 .tvl{position:absolute;inset:0;text-align:center}
 .tvl h1{font-size:calc(var(--u)*6.4);line-height:1;padding-top:calc(var(--u)*1.4);text-shadow:0 calc(var(--u)*.3) 0 #0b1838}
 .card{display:flex;align-items:center;width:calc(var(--u)*41);margin:calc(var(--u)*1.3) auto 0;padding:calc(var(--u)*1.2);background:#fff3d6;color:#2b1a12;border-radius:calc(var(--u)*1.4);text-align:left}
-.qr{width:calc(var(--u)*19);height:calc(var(--u)*19);flex:none;background:#fff;border-radius:calc(var(--u)*.6);overflow:hidden}
+.qr canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.qr{width:calc(var(--u)*19);height:calc(var(--u)*19);flex:none;background:#fff;border-radius:calc(var(--u)*.6);overflow:hidden}
 .how{padding-left:calc(var(--u)*1.8);font-size:calc(var(--u)*1.2);line-height:1.35}
 .how p{margin-bottom:calc(var(--u)*1)}.how .lead{font:900 calc(var(--u)*2.1)/1.1 Grandstander,sans-serif}
 .adr{overflow-wrap:anywhere}.how .code{font-size:calc(var(--u)*4.3);line-height:1;letter-spacing:.08em;margin:0;color:#b5341c}
