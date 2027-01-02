@@ -6,7 +6,7 @@
   function karty() { return [].slice.call(box.querySelectorAll('.hra')); }
   function vyber(id) { var L = karty(), n = L.filter(function (k) { return k.dataset.id === id; })[0] || L[0]; if (n && !mobil) n.focus({ preventScroll: true }); }
   function kresli(d) {
-    var k = JSON.stringify(d.hry); if (k === klic) return; klic = k; var ted = document.activeElement && document.activeElement.dataset.id; box.textContent = ''; box.className = 'hry ' + (d.hry.length <= 3 ? 'rada' : 'dve');
+    var k = JSON.stringify(d.hry); if (k === klic) return; klic = k; var ted = document.activeElement && document.activeElement.dataset.id; box.textContent = ''; box.className = 'hry ' + (d.hry.length <= 3 ? 'rada' : d.hry.length === 4 ? 'dve ctyri' : 'dve');
     d.hry.forEach(function (h) {
       if (!/^\.\.\/([a-z0-9-]+\/)?$/.test(h.slozka) || !/^[a-z0-9-]+$/.test(h.id)) return;
       var a = el('a', 'hra'), im = el('img'), t = el('div', 'text'), v = el('small'); a.href = h.slozka + (mobil ? '' : 'tv/'); a.dataset.id = h.id; if (/^#[0-9a-f]{6}$/i.test(h.barva)) a.style.setProperty('--c', h.barva); im.src = 'obr/' + h.id + '.jpg?v=' + encodeURIComponent(d.v); im.alt = '';

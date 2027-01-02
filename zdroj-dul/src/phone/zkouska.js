@@ -1,0 +1,14 @@
+// Zkouška nanečisto: výběr koleje, prd a rytmus. Nic neposílá, jen ukáže, co která tlačítka dělají.
+import { el, ik, tuk } from '../shared/dom.js';
+import { ICO } from '../shared/ikony.js';
+import { obrPozy } from '../shared/pozy.js';
+export function zkouska({ kdo, sfx, rekni, buzz, hotovo }) { // kdo = spoluhráč z ukázky
+  const n = el('div', { class: 'zk' }); let k = 0, pumpa = 0; const fig = (z, f) => el('img', { src: obrPozy(kdo.av, kdo.s, 260, z, f || 0), alt: '' });
+  const KROKY = [
+    { t: 'Blíží se výhybka. Ťukni na kolej, kde by mohlo být zlato.', po: 'Přesně tak. Cedule napovídá, ale občas lže!', f: (d) => el('div', { class: 'koleje_ mala' }, [['prach', 'vlevo', 'Vlevo'], ['zlato', 'rovne', 'Rovně'], ['tma', 'vpravo', 'Vpravo']].map(([c, s, t], l) => el('button', { type: 'button', class: 'k' + l, ...tuk((e) => { if (l !== 1) { sfx('ne'); e.currentTarget.classList.add('au'); return; } e.currentTarget.setAttribute('aria-pressed', 'true'); d(); }) }, el('i', { class: 'ced', html: ICO[c] }), ik(ICO[s], 'sip'), el('b', {}, t)))) },
+    { t: `${kdo.nm} sedí hned vedle. Ťukni a uvidíš, co udělá smrad.`, po: 'Zásah! Chvilku nemůže nic vybrat.', f: (d) => { const o = el('div', { class: 'zobr' }, fig('drzi')), b = el('button', { type: 'button', class: 'prdt', ...tuk(() => { if (b.hot) return; b.hot = 1; sfx('prd'); buzz(100); o.replaceChildren(ik(ICO.prd, 'velky'), fig('nos')); d(); }) }, ik(ICO.prd), el('b', {}, 'Prdnout si!')); return el('div', {}, o, b); } },
+    { t: 'Útěk na drezíně: střídej obě tlačítka, šestkrát za sebou.', po: 'Skvěle! Ve hře to dělejte všichni stejně rychle.', f: (d) => { const B = [0, 1].map((i) => el('button', { type: 'button', class: 'pumpa' + i + (i ? '' : ' ted'), ...tuk(() => { if (pumpa > 5) return; if (pumpa % 2 !== i) { sfx('mimo'); return; } pumpa++; sfx('takt', pumpa, 0.5); buzz(20); B[0].classList.toggle('ted', pumpa % 2 === 0); B[1].classList.toggle('ted', pumpa % 2 === 1); p.style.width = (100 * pumpa) / 6 + '%'; if (pumpa === 6) d(); }) }, ik(ICO[i ? 'tahnout' : 'tlacit']), el('b', {}, i ? 'TÁHNOUT' : 'TLAČIT'))), p = el('i'); return el('div', {}, el('div', { class: 'mer' }, p), el('div', { class: 'pumpy' }, B)); } },
+  ];
+  const ukaz = () => { const K = KROKY[k], t = el('p', {}, K.t), box = el('div', { class: 'zkrok' }, t, el('button', { type: 'button', 'aria-label': 'Přečíst nahlas', onclick: () => rekni(t.textContent, true) }, ik(ICO.ucho))), dal = el('button', { type: 'button', class: 'hlavni dal_', hidden: true, onclick: () => { k++; if (k < KROKY.length) ukaz(); else { n.replaceChildren(el('div', { class: 'zkrok hot' }, el('p', { html: '<b>Umíš to!</b> Teď ťukni na Připraveno.' }), ik(ICO.fajfka, 'faj'))); hotovo(); } } }, k < KROKY.length - 1 ? 'Dál' : 'Hotovo'); n.replaceChildren(el('p', { class: 'kolikaty' }, `${k + 1} ze ${KROKY.length}`), box, K.f(() => { t.innerHTML = `<b>${K.po}</b>`; dal.hidden = false; sfx('bod'); }), dal); };
+  ukaz(); return n;
+}

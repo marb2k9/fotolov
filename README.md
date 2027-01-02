@@ -5,6 +5,19 @@
 - **Než přijde Hejkal** je v kořenu, zdrojový kód v `zdroj/`.
 - **Pizza Panic!** je ve složce `pizza/`, zdrojový kód v `zdroj-pizza/`.
 - **Bláznivá stavba** je ve složce `stavba/`, zdrojový kód v `zdroj-stavba/`.
+- **Důlní expres** je ve složce `dul/`, zdrojový kód v `zdroj-dul/`.
+
+## Důlní expres
+
+Čtyři horníci jedou ve vozících k výhybkám, tajně volí kolej, škádlí se prdy a nakonec společně utíkají na drezíně před balvanem. Kdo vypadne, straší dál jako duch.
+
+- `dul/tv/` je spouštěcí adresa pro televizi.
+- `zdroj-dul/src/rules/` jsou pravidla: druhy kolejí, cedule, smradlavý útok, triky duchů, útěk, body vtipnosti a ocenění. Všechna čísla jdou měnit tam.
+- `zdroj-dul/src/server/` je rozhodčí, duchové, útěk a počítačoví hráči. Neví nic o obrazovce ani síti.
+- `zdroj-dul/src/tv/rezie.js` počítá z pravidel a času, co je vidět, `svet.js` to kreslí ve 3D (three.js) a `modely.js` jsou modely se zapečeným světlem.
+- `zdroj-dul/src/shared/zaznam.js` je záznam pro zpomalené opakování. Nezná žádnou konkrétní hru, jde použít i jinde.
+- `cas` je čas na výběr koleje ve vteřinách, 0 je bez omezení. Finále má místo pro další varianty (`FINALE` v `rules/utek.js`), hotová je jedna: společný pohon.
+- Testy jsou v `zdroj-dul/test/`, číslo verze v `zdroj-dul/src/shared/version.js`. Sestavení: `npm install`, `npm run build`.
 
 ## Bláznivá stavba
 
