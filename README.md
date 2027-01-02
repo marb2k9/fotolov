@@ -2,6 +2,17 @@
 
 - **Než přijde Hejkal** je v kořenu, zdrojový kód v `zdroj/`.
 - **Pizza Panic!** je ve složce `pizza/`, zdrojový kód v `zdroj-pizza/`.
+- **Bláznivá stavba** je ve složce `stavba/`, zdrojový kód v `zdroj-stavba/`.
+
+## Bláznivá stavba
+
+Čtyři stavitelé postaví věž a pak se zkouší, jestli vydrží vichřici, slona a zemětřesení. Někdo z nich může být sabotér.
+
+- `stavba/tv/` je spouštěcí adresa pro televizi.
+- `zdroj-stavba/src/rules/` jsou pravidla: materiály, role, minihry, body, časy a vzorec stability.
+- `zdroj-stavba/src/server/` je rozhodčí, výpočet pádu věže (stejná věž dopadne vždycky stejně) a počítačoví hráči. Neví nic o obrazovce ani síti.
+- `zdroj-stavba/src/tv/` je televize, pád dílů přehrává Matter.js. `zdroj-stavba/src/phone/` je telefon a minihry.
+- `zdroj-stavba/test/` jsou testy, číslo verze je v `zdroj-stavba/src/shared/version.js`.
 
 ## Pizza Panic!
 
