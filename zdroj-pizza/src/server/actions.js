@@ -20,7 +20,7 @@ export const akce = {
   },
   stit(h, p) { if (p.sh > 0) return 'uzmas'; p.sh = R.EFEKT.stit; h.ev('stit', { p: p.id }); return null; },
   krabice(h, p) {
-    let k = h.vaha(R.KRABICE); if (!krabice[k](h, p)) { k = 'papricky'; krabice[k](h, p); }
+    let k = h.vaha(R.KRABICE, (_, x) => R.plati(h.G.set, x)); if (!krabice[k](h, p)) { k = 'papricky'; krabice[k](h, p); }
     p.box = k; h.ev('krabice', { p: p.id, co: k }); h.vzkaz(p, 'krabice', { co: k }); return null;
   },
 };

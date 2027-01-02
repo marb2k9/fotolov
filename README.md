@@ -10,6 +10,8 @@
 
 Čtyři stavitelé postaví věž a pak se zkouší, jestli vydrží vichřici, slona a zemětřesení. Někdo z nich může být sabotér.
 
+Módy jsou v `zdroj-stavba/src/rules/role.js`: `snadna` (staví se po jednom, bez obchodu a bez rolí), `rodina` a `chaos`. Čas na tah nebo na fázi je v nastavení `cas` a `casF`, 0 je bez omezení.
+
 - `stavba/tv/` je spouštěcí adresa pro televizi.
 - `zdroj-stavba/src/rules/` jsou pravidla: materiály, role, minihry, body, časy a vzorec stability.
 - `zdroj-stavba/src/server/` je rozhodčí, výpočet pádu věže (stejná věž dopadne vždycky stejně) a počítačoví hráči. Neví nic o obrazovce ani síti.
@@ -19,6 +21,8 @@
 ## Pizza Panic!
 
 Čtyři kuchaři, jedna pizzerie. Televize dělá rozhodčího, telefony jsou ovladače a spojují se přes QR kód nebo PIN.
+
+Nastavení `snadne` zapíná jednoduchou hru: surovina letí po jednom ťuknutí sama, nic se nekrade a ruce se samy nepřehazují. `cas` je čas na jednu pizzu ve vteřinách, 0 je bez omezení.
 
 - `pizza/tv/` je spouštěcí adresa pro televizi.
 - `zdroj-pizza/src/rules/` jsou pravidla: suroviny, recepty, akce, tajné úkoly, minihry, body a časy.

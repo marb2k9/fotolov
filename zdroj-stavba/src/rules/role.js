@@ -9,4 +9,4 @@ export const ROLE = {
 };
 export const POMOCNE = ['architekt', 'mechanik', 'inspektor', 'stavitel'];
 // Herní módy: kolik sabotérů s jakou šancí
-export const MODY = { rodina: { n: 'Rodinný', popis: 'Nikdo neškodí, stavíte všichni spolu.', sab: [[0, 1]] }, chaos: { n: 'Chaos', popis: 'Mezi vámi může být sabotér. Nebo dva. Nebo žádný!', sab: [[1, 0.6], [2, 0.2], [0, 0.2]] } };
+export const MODY = { snadna: { n: 'Jednoduchá', popis: 'Staví se po jednom. Žádné obchodování ani tajné role.', sab: [[0, 1]] }, rodina: { n: 'Původní', popis: 'S obchodem a tajnými rolemi. Nikdo neškodí.', sab: [[0, 1]] }, chaos: { n: 'Chaos', popis: 'Jako původní, ale mezi vámi může být sabotér. Nebo dva. Nebo žádný!', sab: [[1, 0.6], [2, 0.2], [0, 0.2]] } };

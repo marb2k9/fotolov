@@ -7,13 +7,18 @@ export class Boti {
     const G = this.h.G, ch = [1.5, 1, 0.7][G.set.chytri]; if (G.pz) return;
     for (const b of this.h.hraci()) { if (!b.bot && !this.zastup(b)) continue;
       if (G.ph === 'minihra') { const d = R.MINIHRY[b.mg.g], u = (G.dur - G.left - R.MINI.ready) / R.MINI.hra, key = b.id + G.cid; if (this.m[key] === undefined) this.m[key] = d.meze[b.lv][1] * (0.45 + this.rnd() * 0.95) / Math.sqrt(ch); if (u > 0) this.h.prikaz(b.id, { k: 'mini', v: Math.round(this.m[key] * Math.min(1, u)) }); continue; }
+      if (G.ph === 'tahy') { this.tah(b, dt, ch); continue; }
       const key = b.id + G.ph; if (this.t[b.id + 'f'] !== G.ph) { this.t[b.id + 'f'] = G.ph; this.t[b.id] = (1800 + this.rnd() * 3200) * (/sazka|zasah/.test(G.ph) ? 0.6 : 1); } if ((this.t[b.id] -= dt) > 0) continue; this.t[b.id] = (4200 + this.rnd() * 5200) * ch; this.hraj(b.id, key);
     }
   }
-  // jak dobré je dát materiál m na místo id (věž V = { id: [m, seat, čeká] })
-  cena(V, id, m, zly) {
-    const s = MISTA[id], d = MAT[m]; let x = 0; if (s.t === 'P') { x += 30 - s.y * 2 + (d.pev / 10) * (4 - s.y) + d.hm * (1.5 - s.y) * 1.5; if (!V[R.mid(s.y, 'P', s.c === 'L' ? 'R' : 'L')] === false && s.c !== 'C') x += 8; const v = R.SL.filter((c) => V[R.mid(s.y, 'P', c)]).length; x += v === 0 ? 14 : v === 1 ? 10 : 2; if (m === 'beton' && s.y >= 2) x -= 60; if (m === 'pruzina' || m === 'kapsle') x -= 24 - s.y * 4; } if (s.t === 'B') x += 14 - s.y * 2 + (m === 'guma' ? 9 : 0); if (s.t === 'J') x += 26 - s.y * 3; return zly ? -x * 0.6 + this.rnd() * 22 : x + this.rnd() * 9;
+  tah(b, dt, ch) { // jednoduchá hra: na řadě je jeden
+    const G = this.h.G, T = G.tah; if (!T) return; const c = G.cek[0];
+    if (c) { const s = MISTA[c.id], k = 'v' + c.i + b.id; if (c.p !== b.id && b.veto && !this.m[k]) { this.m[k] = 1; if (((c.m === 'beton' && s.y >= 2) || (c.m === 'pruzina' && s.y < 2)) && this.rnd() < 0.3) this.h.prikaz(b.id, { k: 'veto', i: c.i }); } return; }
+    if (T.p !== b.id || T.hot) return; const key = 'tah' + T.n + '/' + T.nab[0].i; if (this.t[b.id + 'f'] !== key) { this.t[b.id + 'f'] = key; this.t[b.id] = (1900 + this.rnd() * 1700) * ch; } if ((this.t[b.id] -= dt) > 0) return;
+    if (T.vyb === null) { const dob = this.rnd() < [0.45, 0.72, 0.92][G.set.chytri], L = T.nab.flatMap((k) => k.kam.map((id) => ({ c: k.i, id, x: R.cenaMista(G.vez, id, k.m) }))).sort((a, q) => q.x - a.x), v = dob ? L[0] : L[Math.floor(this.rnd() * L.length)]; this.m[b.id] = v; this.t[b.id] = 1500 * ch; this.h.prikaz(b.id, { k: 'vyber', c: v.c }); return; }
+    const v = this.m[b.id], k = T.nab.find((x) => x.i === (v && v.c)) || T.nab.find((x) => x.i === T.vyb); this.h.prikaz(b.id, { k: 'postav', c: k.i, id: v && k.i === v.c && k.kam.includes(v.id) ? v.id : k.tip });
   }
+  cena(V, id, m, zly) { const x = R.cenaMista(V, id, m); return zly ? -x * 0.6 + this.rnd() * 22 : x + this.rnd() * 9; }
   hraj(id) {
     const V = this.h.verejne(), me = this.h.tajne(id), ja = V.P.find((p) => p.id === id), r = this.rnd, go = (k, x) => this.h.prikaz(id, { k, ...x }), druzi = V.P.filter((p) => p.id !== id), zly = me.role === 'saboter', obs = {}; for (const [k, d] of Object.entries(V.V)) obs[k] = { m: d[0], ceka: d[2] };
     if (V.ph === 'zadani') return go('hotovo', {}); if (/^sazka/.test(V.ph)) { if (me.saz[V.vl]) return 0; const n = Object.keys(V.V).length, sila = Object.entries(V.V).reduce((a, [k, d]) => a + (MISTA[k].y < 2 ? MAT[d[0]].pev : 0), 0) / Math.max(1, n); return go('sazka', { v: r() < (sila > 16 ? 0.68 : 0.42) - V.vl * 0.08 ? 'ustoji' : 'spadne' }); }

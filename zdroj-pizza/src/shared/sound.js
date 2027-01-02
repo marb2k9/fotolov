@@ -7,7 +7,7 @@ export function unlock() {
   try {
     if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); out = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : level; out.connect(master); master.connect(ac.destination); const d = new Float32Array(ac.sampleRate); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; sum = mk(d); }
     if (!prd && !prdL) { prdL = true; const raw = atob(PRD), u = new Uint8Array(raw.length); for (let i = 0; i < u.length; i++) u[i] = raw.charCodeAt(i); ac.decodeAudioData(u.buffer, (b) => { prd = b; }, () => { prdL = false; }); }
-    if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (ac.state !== 'running') ac.resume().then(pust).catch(() => {}); else pust();
   } catch (e) { return false; } return true;
 }
 export const autoUnlock = () => { for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { passive: true }); };
@@ -43,14 +43,16 @@ export function sfx(n, ...a) { if (!ac || muted || ac.state !== 'running') retur
 // syčení pece: 0 až 1
 export function syceni(x) { if (!running()) return; if (!syk && x > 0) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); syk = ac.createGain(); syk.gain.value = 0; s.buffer = sum; s.loop = true; f.type = 'highpass'; f.frequency.value = 3200; s.connect(f).connect(syk).connect(out); s.start(); } if (syk) syk.gain.setTargetAtTime(x * 0.05, ac.currentTime, 0.3); }
 // ---------- hudba: jedna skladba pro celou hru, přehrává se průběžně ze souboru ----------
-let au = null, aG = null, hChci = 0;
+// Prohlížeč ji může kdykoli odmítnout nebo zastavit (chybí ťuknutí, televize usnula, soubor se nestáhl). Proto se hlídá a zkouší znovu.
+let au = null, aG = null, hChci = 0, hUrl = '', hT = 0;
+const pust = () => { if (!au || !hChci || !running()) return; if (au.error) { au.src = hUrl; au.load(); } if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); } };
 export function hudba(hl, url) { // hl = hlasitost 0 až 1, 0 = pauza
-  hChci = hl; if (!running()) return;
-  if (!au && hl && url) { au = new Audio(url); au.loop = true; au.preload = 'auto'; aG = ac.createGain(); aG.gain.value = 0.0001; ac.createMediaElementSource(au).connect(aG).connect(out); }
-  if (!au) return; aG.gain.setTargetAtTime(hl, ac.currentTime, hl ? 0.6 : 0.2);
-  if (hl) { if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); } } else setTimeout(() => { if (!hChci && au) au.pause(); }, 700);
+  hChci = hl; if (url) hUrl = url; if (!ac) return;
+  if (!au && hl && hUrl) { au = new Audio(hUrl); au.loop = true; au.preload = 'auto'; aG = ac.createGain(); aG.gain.value = 0.0001; ac.createMediaElementSource(au).connect(aG).connect(out); }
+  if (!au) return; aG.gain.setTargetAtTime(hl, ac.currentTime, hl ? 0.6 : 0.2); if (hl) pust(); else setTimeout(() => { if (!hChci && au) au.pause(); }, 700);
 }
-export const hudbaHraje = () => !!au && !au.paused;
+export function hlidejZvuk() { const t = Date.now(); if (!ac || t - hT < 2500) return; hT = t; if (ac.state !== 'running') ac.resume().catch(() => {}); else if (hChci && !au) hudba(hChci); else pust(); }
+export const hudbaHraje = () => !!au && !au.paused && running();
 // mňau: hlasivkové pulzy, které projdou měnícími se formanty m–i–a–u
 function mnau(kind) {
   const sr = ac.sampleRate, n = Math.round(sr * (kind ? 0.95 : 0.72)), b = new Float32Array(n), pick = (pts, u) => { let i = 0; while (i < pts.length - 2 && u > pts[i + 1][0]) i++; const [a, x] = pts[i], [c, y] = pts[i + 1], k = Math.max(0, Math.min(1, (u - a) / (c - a))); return x + (y - x) * k * k * (3 - 2 * k); };

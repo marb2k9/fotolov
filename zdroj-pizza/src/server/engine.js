@@ -10,7 +10,7 @@ export class Hra {
     this.rnd = rnd; this.ven = ven; this.pritomen = pritomen; // pritomen(hráč) = má teď připojený telefon
     // ven(událost) = animace a zvuky pro televizi
     this.G = saved || { code: Array.from({ length: 5 }, () => LET[Math.floor(rnd() * LET.length)]).join(''), ph: 'lobby', left: 0, dur: 0, pz: false, rd: 0, set: { ...R.NASTAVENI, ...set }, P: {}, boss: null, obj: null, off: [], cid: 1, pouzite: [], lastMini: [], mini: null, res: null, sum: null, tym: 0, hist: [], poradi: 0 };
-    this.dirty = true;
+    this.G.set = { ...R.NASTAVENI, ...this.G.set }; if (!R.casOk(this.G.set.cas)) this.G.set.cas = R.NASTAVENI.cas; this.dirty = true;
   }
   get rez() { return R.REZIMY.klasik; }
   hraci() { return Object.values(this.G.P).sort((a, b) => a.seat - b.seat); }
@@ -78,7 +78,7 @@ export class Hra {
     const f = this.michej(H).slice(0, Math.min(H.length, this.rez.fuj[rd % 5])); f.forEach((p) => p.hand.push(this.karta(this.vyber(R.FUJ))));
     const nap = R.DOBRE.filter((k) => ING[k].patro === 2); for (const p of H) while (p.hand.length < n / H.length + 2) p.hand.push(this.karta(this.vyber(nap)));
     H.forEach((p) => { p.hand = this.michej(p.hand); }); let sab = false;
-    for (const p of this.michej(H)) { const c = { maFuj: p.hand.some((x) => ING[x.k].fuj), kolo: rd + 1, lv: p.lv, saboter: sab, byl: p.mis && p.mis.k }; const k = this.vaha(R.UKOLY, (id, u) => id !== c.byl && (!u.kdy || u.kdy(c))); if (k === 'saboter') sab = true; p.mis = { k, n: 0, ok: false, ing: k === 'sberatel' ? this.vyber(nap.filter((x) => !co.includes(x) || skup[x] > 1)) : null };
+    for (const p of this.michej(H)) { const c = { maFuj: p.hand.some((x) => ING[x.k].fuj), kolo: rd + 1, lv: p.lv, saboter: sab, byl: p.mis && p.mis.k }; const k = this.vaha(R.UKOLY, (id, u) => id !== c.byl && (!u.kdy || u.kdy(c)) && R.plati(G.set, u)); if (k === 'saboter') sab = true; p.mis = { k, n: 0, ok: false, ing: k === 'sberatel' ? this.vyber(nap.filter((x) => !co.includes(x) || skup[x] > 1)) : null };
       if (k === 'sberatel') { const q = this.vyber(H.filter((x) => x !== p && x.hand.length < R.RUKA)); if (q) q.hand.push(this.karta(p.mis.ing)); } }
     G.davka = this.rez.davka; this.faze('order', R.FAZE.order);
   }
@@ -87,6 +87,7 @@ export class Hra {
     const G = this.G, H = this.hraci(), vse = H.flatMap((p) => p.hand), chybi = [];
     for (const k of new Set(this.volna().map((s) => s.k))) { const z = this.volna().filter((s) => s.k === k).length - vse.filter((c) => c.k === k).length; for (let i = 0; i < z; i++) chybi.push(k); }
     for (const k of chybi) { let c = H.filter((p) => p.hand.length < R.RUKA); if (!c.length) { const p = this.vyber(H), i = p.hand.findIndex((x) => !ING[x.k].fuj && !this.volna().some((s) => s.k === x.k)); if (i < 0) continue; p.hand.splice(i, 1); c = [p]; } this.doruc(this.vyber(c), k, 'davka'); }
+    if (G.set.snadne) return; // v jednoduché hře se ruce mění jen ťuknutím
     const nap = R.DOBRE.filter((k) => ING[k].patro === 2); for (const p of H) if (p.hand.length < 3) this.doruc(p, this.rnd() < 0.06 * G.rd ? this.vyber(R.FUJ) : p.mis && p.mis.ing && !p.mis.ok && this.rnd() < 0.3 ? p.mis.ing : this.vyber(nap), 'davka');
   }
   konecVareni() {
@@ -106,7 +107,7 @@ export class Hra {
   dal() { // další fáze; volá se po vypršení času nebo tlačítkem
     const G = this.G;
     if (G.ph === 'how' || (G.ph === 'score' && G.rd < G.set.kola)) this.objednavka();
-    else if (G.ph === 'order') this.faze('cook', this.rez.cas[G.set.tezke]);
+    else if (G.ph === 'order') this.faze('cook', G.set.cas ? G.set.cas * 1000 : R.CAS.neomezene);
     else if (G.ph === 'cook') this.konecVareni();
     else if (G.ph === 'mini') this.upec();
     else if (G.ph === 'bake') { G.sum = this.hraci().map((p) => ({ id: p.id, rp: { ...p.rp }, uk: p.mis && { k: p.mis.k, ing: p.mis.ing, ok: p.mis.ok } })); this.faze('score', R.FAZE.score); }
@@ -120,8 +121,10 @@ export class Hra {
       const pred = G.off.length; G.off = G.off.filter((o) => (o.ms -= dt) > 0 || (this.kdo(o.od) && this.vzkaz(this.kdo(o.od), 'bezodp', { kdo: o.ko }), false)); if (G.off.length !== pred) this.dirty = true;
       if ((G.davka -= dt) <= 0) { G.davka = this.rez.davka; if (this.volna().length) this.davka(); }
     }
+    if (G.ph === 'cook' && this.bezCasu() && !G.obj.hotovo) return; // bez časového limitu: čeká se na hotovou pizzu
     if ((G.left -= dt) <= 0) { G.left = 0; this.dal(); }
   }
+  bezCasu() { return this.G.dur >= R.CAS.neomezene; }
 
   pripraveni() { const L = this.hraci().filter((p) => !p.bot), on = L.filter((p) => this.pritomen(p)); return on.length > 0 && on.every((p) => p.ok); }
 
@@ -157,7 +160,11 @@ const PRIKAZY = {
     if (ING[c.k].fuj) { if (!G.obj.slots.some((s) => s.ok)) return 'testo'; p.hand.splice(p.hand.indexOf(c), 1); const sab = !!(p.mis && p.mis.k === 'saboter' && !p.mis.ok); G.obj.fuj.push({ k: c.k, p: p.id, sab }); h.ev('fujpizza', { ing: c.k }); h.vzkaz(p, 'hodil'); h.ukol(p, 'saboter'); return null; }
     const s = h.lze(p, c.k); if (!s) { const moje = h.volna().find((x) => x.k === c.k && x.p === p.id); if (moje) return h.patro() === 0 ? 'testo' : 'omacka'; const ciz = h.volna().find((x) => x.k === c.k); return ciz ? { why: 'cizi', kdo: ciz.p } : 'nechce'; }
     p.hand.splice(p.hand.indexOf(c), 1); s.ok = true; p.st.dal++; h.chilli(p, 1); const b = h.body(p, R.BODY.polozit, 'dal'); h.ev('polozil', { p: p.id, ing: c.k, slot: G.obj.slots.indexOf(s), b }); h.vzkaz(p, 'dal', { b });
-    if (!h.volna().length) { G.obj.hotovo = Math.max(0.01, G.left / G.dur); G.left = Math.min(G.left, 3200); h.ev('hotovo'); } return null;
+    if (!h.volna().length) { G.obj.hotovo = h.bezCasu() ? 0.6 : Math.max(0.01, G.left / G.dur); G.left = Math.min(G.left, 3200); h.ev('hotovo'); } return null;
+  },
+  tuk(h, p, e) { // jednoduchá hra: surovina letí sama tam, kam patří
+    const n = vari(h); if (n) return n; const c = p.hand.find((x) => x.i === e.c); if (!c) return 'neni'; if (ING[c.k].fuj) return 'smrdi'; if (h.volna().some((s) => s.k === c.k && s.p === p.id)) return PRIKAZY.dat(h, p, e);
+    const s = h.volna().find((x) => x.k === c.k), q = s && h.kdo(s.p); if (!q) return 'nechce'; if (h.chybi(q, c.k) <= 0) return { why: 'uzma', kdo: q.id }; return PRIKAZY.poslat(h, p, { c: c.i, ko: q.id });
   },
   vyhodit(h, p, e) { const n = vari(h); if (n) return n; const c = p.hand.find((x) => x.i === e.c); if (!c) return 'neni'; if (ING[c.k].fuj) return 'smrdi'; p.hand.splice(p.hand.indexOf(c), 1); h.ev('kos', { p: p.id, ing: c.k }); return null; },
   nabidka(h, p, e) { // e.c karta, e.ko komu, e.chce surovina nebo ''
@@ -170,12 +177,12 @@ const PRIKAZY = {
     h.dej(q, p, c); h.dej(p, q, d); h.ev('vymena', { od: q.id, ko: p.id, a: c.k, b: d.k });
     for (const [x, y] of [[p, q], [q, p]]) { const k = (x.rp.nv || 0) < R.BODY.vymen; let b = 0; if (k) { x.rp.nv = (x.rp.nv || 0) + 1; b = h.body(x, R.BODY.vymena, 'vym'); h.chilli(x, 1); } x.st.vym++; h.vzkaz(x, 'vymena', { kdo: y.id, ing: x === p ? c.k : d.k, b }); h.ukol(x, 'obchodnik'); } return null;
   },
-  akce(h, p, e) { const n = vari(h); if (n) return n; if (!own(R.AKCE, e.a) || !akce[e.a]) return 'nic'; const d = R.AKCE[e.a], q = d.cil ? h.kdo(e.ko) : null; if (d.cil && (!q || q === p)) return 'neni'; if (d.jednou && p.box) return 'uzbylo'; if (p.chi < d.cena) return 'chilli'; const why = akce[e.a](h, p, q); if (!why) h.chilli(p, -d.cena); return why || null; },
+  akce(h, p, e) { const n = vari(h); if (n) return n; if (!own(R.AKCE, e.a) || !akce[e.a]) return 'nic'; if (!R.plati(h.G.set, R.AKCE[e.a])) return 'nic'; const d = R.AKCE[e.a], q = d.cil ? h.kdo(e.ko) : null; if (d.cil && (!q || q === p)) return 'neni'; if (d.jednou && p.box) return 'uzbylo'; if (p.chi < d.cena) return 'chilli'; const why = akce[e.a](h, p, q); if (!why) h.chilli(p, -d.cena); return why || null; },
   mini(h, p, e) { const G = h.G; if (G.ph !== 'mini') return 'cas'; const d = R.MINIHRY[G.mini.g], t = G.dur - G.left - R.MINI.ready, v = clamp(Math.round(+e.v || 0), 0, d.strop); if (t < -1500) return 'cas'; const max = Math.ceil(d.strop * clamp((t + 2500) / d.ms, 0, 1)); p.mv = Math.min(v, max); h.dirty = true; return null; },
   // ovládání hry: jen vedoucí
   set(h, p, e) { if (h.G.boss !== p.id || !e.v) return 'vede'; h.nastav(e.v); return null; },
   start(h, p) { if (h.G.boss !== p.id) return 'vede'; if (h.hraci().length !== R.MIST) return 'malo'; h.start(); return null; },
-  dal(h, p) { if (h.G.boss !== p.id) return 'vede'; if (['how', 'order', 'score'].includes(h.G.ph)) h.dal(); return null; },
+  dal(h, p) { if (h.G.boss !== p.id) return 'vede'; if (['how', 'order', 'score'].includes(h.G.ph) || (h.G.ph === 'cook' && h.bezCasu())) h.dal(); return null; },
   pripraven(h, p, e) { if (h.G.ph !== 'how') return null; p.ok = e.v !== false; h.ev('ok', { p: p.id, v: p.ok }); return null; },
   strana(h, p, e) { if (h.G.boss !== p.id) return 'vede'; h.strana(h.G.str + (e.v > 0 ? 1 : -1)); return null; },
   pauza(h, p) { if (h.G.boss !== p.id) return 'vede'; h.pauza(); return null; },
@@ -186,8 +193,8 @@ const PRIKAZY = {
   doplnit(h, p) { if (h.G.boss !== p.id) return 'vede'; h.doplnit(); return null; },
 };
 Object.assign(Hra.prototype, {
-  nastav(v) { const S = this.G.set; for (const [k, ok] of Object.entries({ kola: [1, 3, 5], tezke: [0, 1, 2], vyhoda: [0, 1, 2], hint: [0, 1, 2], tajna: [false, true], hudba: [false, true], chytri: [0, 1, 2] })) if (own(v, k) && ok.includes(v[k])) S[k] = v[k]; if (typeof v.vyhra === 'string') S.vyhra = v.vyhra.slice(0, 60); this.dirty = true; },
-  strana(n) { const G = this.G; if (G.ph !== 'how') return; n = clamp(n, 0, R.PRAVIDEL - 1); if (n !== G.str) { G.str = n; this.ev('strana'); } },
+  nastav(v) { const S = this.G.set; if (R.casOk(v.cas)) S.cas = v.cas; for (const [k, ok] of Object.entries({ snadne: [false, true], kola: [1, 3, 5], tezke: [0, 1, 2], vyhoda: [0, 1, 2], hint: [0, 1, 2], tajna: [false, true], hudba: [false, true], chytri: [0, 1, 2] })) if (own(v, k) && ok.includes(v[k])) S[k] = v[k]; if (typeof v.vyhra === 'string') S.vyhra = v.vyhra.slice(0, 60); this.dirty = true; },
+  strana(n) { const G = this.G; if (G.ph !== 'how') return; n = clamp(n, 0, R.pravidel(G.set) - 1); if (n !== G.str) { G.str = n; this.ev('strana'); } },
   pauza(v) { const G = this.G; if (G.ph === 'lobby' || G.ph === 'end') return; G.pz = v === undefined ? !G.pz : v; this.ev('pauza', { v: G.pz }); },
   doLobby() { const G = this.G; Object.assign(G, { ph: 'lobby', left: 0, dur: 0, pz: false, rd: 0, obj: null, off: [], res: null, sum: null, mini: null, tym: 0, hist: [] }); this.hraci().forEach((p) => Object.assign(p, { pts: 0, hand: [], mis: null, log: [] })); this.ev('faze', { ph: 'lobby' }); },
   doplnit() { for (let i = 0; i < R.MIST && this.hraci().length < R.MIST; i++) this.bot(true); },

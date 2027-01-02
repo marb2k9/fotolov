@@ -14,7 +14,7 @@ export class Boti {
     }
   }
   hraj(id) {
-    const V = this.h.verejne(), me = this.h.tajne(id), ja = V.P.find((p) => p.id === id), r = this.rnd, go = (k, x) => this.h.prikaz(id, { k, ...x }), druzi = V.P.filter((p) => p.id !== id), volne = V.obj.sl.filter((s) => !s[2]), moje = volne.filter((s) => s[1] === ja.s).map((s) => s[0]), mam = (k) => me.hand.filter((c) => c[1] === k).length, patro = volne.length ? Math.min(...volne.map((s) => ING[s[0]].patro)) : 9;
+    const G = this.h.G, V = this.h.verejne(), me = this.h.tajne(id), ja = V.P.find((p) => p.id === id), r = this.rnd, go = (k, x) => this.h.prikaz(id, { k, ...x }), druzi = V.P.filter((p) => p.id !== id), volne = V.obj.sl.filter((s) => !s[2]), moje = volne.filter((s) => s[1] === ja.s).map((s) => s[0]), mam = (k) => me.hand.filter((c) => c[1] === k).length, patro = volne.length ? Math.min(...volne.map((s) => ING[s[0]].patro)) : 9;
     const nab = me.off.find((o) => o.ko === id); if (nab) { const chci = moje.includes(nab.k) && !mam(nab.k), da = nab.chce ? mam(nab.chce) && !moje.includes(nab.chce) : true; const c = me.hand.find((x) => (nab.chce ? x[1] === nab.chce : !moje.includes(x[1]) && !ING[x[1]].fuj)); if (c) return go('odpoved', { o: nab.i, ano: chci || (da && r() < 0.6), c: c[0] }); return go('odpoved', { o: nab.i, ano: false }); }
     const dam = me.hand.find((c) => moje.includes(c[1]) && ING[c[1]].patro <= patro); if (dam) return go('dat', { c: dam[0] });
     const fuj = me.hand.find((c) => ING[c[1]].fuj); if (fuj && me.mis && me.mis.k === 'saboter' && !me.mis.ok && r() < 0.5 && !go('dat', { c: fuj[0] })) return 0;
@@ -23,7 +23,7 @@ export class Boti {
     if (chci && zbyt && !me.tg && !me.off.length && r() < (me.mis && me.mis.k === 'obchodnik' && !me.mis.ok ? 0.4 : 0.1)) { const L = druzi.filter((p) => !p.bot), q = (L.length && r() < 0.7 ? L : druzi), ko = q[Math.floor(r() * q.length)]; return go('nabidka', { c: zbyt[0], ko: ko.id, chce: r() < 0.5 ? chci : '' }); }
     if (fuj && me.chi >= 1 && !me.tg && r() < 0.5) return go('poslat', { c: fuj[0], ko: druzi[Math.floor(r() * druzi.length)].id });
     if (!me.box && r() < 0.25) return go('akce', { a: 'krabice' });
-    if (me.chi >= 2 && r() < 0.28) { const q = r() < 0.6 ? druzi.slice().sort((a, b) => b.pts - a.pts)[0] : druzi[Math.floor(r() * 3)]; return go('akce', { a: r() < 0.55 ? 'krast' : 'spagety', ko: q.id }); }
+    if (me.chi >= 2 && r() < 0.28) { const q = r() < 0.6 ? druzi.slice().sort((a, b) => b.pts - a.pts)[0] : druzi[Math.floor(r() * 3)]; return go('akce', { a: !G.set.snadne && r() < 0.55 ? 'krast' : 'spagety', ko: q.id }); }
     if (me.chi >= 4 && !me.sh && r() < 0.3) return go('akce', { a: 'stit' });
     return 0;
   }
