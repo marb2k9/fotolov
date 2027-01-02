@@ -1,14 +1,32 @@
 {
-  "name": "nez-prijde-hejkal",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "node build.mjs"
+  "name": "taborak",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
   },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
   "devDependencies": {
-    "esbuild": "^0.25.0",
-    "qrcode-generator": "^1.4.4",
+    "@fontsource/baloo-2": "^6.0.3",
+    "@fontsource/bungee": "^6.0.3",
+    "@fontsource/chango": "^6.0.0",
     "@fontsource/grandstander": "^6.0.2",
-    "@fontsource/nunito": "^6.0.2"
-  }
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/modak": "^6.0.0",
+    "@fontsource/nunito": "^6.0.2",
+    "@fontsource/titan-one": "^6.0.1",
+    "aedes": "^0.51.3",
+    "esbuild": "^0.25.0",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "qrcode-generator": "^1.4.4",
+    "ws": "^8.18.0"
+  },
+  "type": "module"
 }
